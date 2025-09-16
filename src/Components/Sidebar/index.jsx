@@ -65,18 +65,18 @@ const Sidebar = () => {
       ${context.isSidebarOpen ? 'w-[16%]' : 'w-[90px]'} 
       h-full z-40 text-white py-2 px-4 border-r border-[rgba(255,255,255,0.1)] 
       transition-all duration-300`}>
-  <div className='py-2 w-full flex justify-center'>
-    <Link to="/">
-      <img 
-        src="https://ecme-react.themenate.net/img/logo/logo-light-full.png" 
-        className={`transition-all duration-300 ${context.isSidebarOpen ? 'w-[120px]' : 'w-[40px]'}`} 
-        alt="Logo"
-      />
-    </Link>
-  </div>
+      <div className='py-2 w-full flex justify-center'>
+        <Link to="/">
+          <img 
+            src="https://ecme-react.themenate.net/img/logo/logo-light-full.png" 
+            className={`transition-all duration-300 ${context.isSidebarOpen ? 'w-[120px]' : 'w-[40px]'}`} 
+            alt="Logo"
+          />
+        </Link>
+      </div>
   <ul className='mt-4 space-y-2 pt-[60px] pl-4'>
     <li>
-      {/* Dashboard */}
+  {/* Dashboard */}
   <Link to="/dashboard">
     <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
     !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
@@ -97,7 +97,7 @@ const Sidebar = () => {
 {/* Participants */}
 <Link to="/participants">
   <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
-  !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
+    !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
     <HiOutlineUsers className='text-[25px]' />
     {context.isSidebarOpen && <span>Participants</span>}
   </Button>
@@ -106,7 +106,7 @@ const Sidebar = () => {
 {/* mrfdashboard */}
 <Link to="/mrfdashboard">
   <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
-  !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
+     !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
     <HiOutlineUsers className='text-[25px]' />
     {context.isSidebarOpen && <span>mrfdashboard</span>}
   </Button>
@@ -115,38 +115,69 @@ const Sidebar = () => {
 {/* StatStockQuanList */}
 {token.Is_Employee==2?(<Link to="/StatStockQuanList">
   <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
-  !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
+     !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
     <HiOutlineUsers className='text-[25px]' />
     {context.isSidebarOpen && <span>StationeryStock</span>}
   </Button>
 </Link>):""}
-{token.Is_Employee==0?(<Link to="/manPowerUploadlist">
-  <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
-  !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
-    <HiOutlineUsers className='text-[25px]' />
-    {context.isSidebarOpen && <span>MrfUploadlist</span>}
-  </Button>
-</Link>):""}
 
+  {token.Is_Employee == 0 && (
+  <li>
+    {/* Main Menu - MrfUpload */}
+    <Button
+      className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)] 
+        !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'
+        onClick={() => isOpenSubMenu(2)}>
+      <HiOutlineUsers className='text-[25px]' />
+      {context.isSidebarOpen && <span>MrfUpload</span>}
+      <span className='ml-auto w-[30px] flex items-center justify-center'>
+        <FaAngleDown
+          className={`transition-all ${submenuIndex === 2 ? 'rotate-180' : ''}`}
+        />
+      </span>
+    </Button>
+
+    {/* Sub Menu */}
+    <Collapse isOpened={submenuIndex === 2}>
+      <ul className='w-full'>
+        <li className='w-full'>
+          <Link to="/manPowerUploadlist">
+            <Button className='!text-[rgba(255,255,255,0.85)] !capitalize !justify-start !w-full 
+              !text-[13px] !font-[700] !pl-9 flex gap-3 hover:!bg-[rgba(255,255,255,0.05)]'>
+              <span className='block w-[8px] h-[8px] rounded-full bg-[rgba(255,255,255,0.3)]'></span>
+              MrfUploadlist
+            </Button>
+          </Link>
+        </li>
+        <li className='w-full'>
+          <Link to="/mrfUploadEdit">
+            <Button className='!text-[rgba(255,255,255,0.85)] !capitalize !justify-start !w-full 
+              !text-[13px] !font-[700] !pl-9 flex gap-3 hover:!bg-[rgba(255,255,255,0.05)]'>
+              <span className='block w-[8px] h-[8px] rounded-full bg-[rgba(255,255,255,0.3)]'></span>
+               MrfEdit
+            </Button>
+          </Link>
+        </li>
+      </ul>
+    </Collapse>
+  </li>
+)}
 {token.Is_Employee==0?(<Link to="/mapower_hr_list">
   <Button className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
   !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
     <HiOutlineUsers className='text-[25px]' />
     {context.isSidebarOpen && <span>ManPowerHrList</span>}
   </Button>
-</Link>):""}
-{/*Log Out*/}
+  </Link>):""}
+  {/*Log Out*/}
     <Button  onClick={()=>{userLogout();}} className='w-full !capitalize !py-2 hover:!bg-[rgba(255,255,255,0.1)]
     !justify-start flex gap-3 text-[14px] !text-white !font-[700] items-center'>
-     
       <FiLogOut className='text-[25px]' />
       {context.isSidebarOpen && <span>Sign Out</span>}
     </Button >
     </li>
   </ul>
 </div>
-
   )
 }
-
 export default Sidebar;

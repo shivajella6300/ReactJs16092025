@@ -1,14 +1,9 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { useParams } from "react-router-dom";
 import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
 import CurrentDateField from "./CurrentDateField";
-import {
-  Typography,
-  Button,
-  CircularProgress,
-} from "@mui/material";
+
 
 function ManPowerView({caseId}) 
 {
@@ -47,15 +42,17 @@ const [formData, setFormData] = useState({
   // Modal state
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState("");
-  const [deptdesigndata,setDeptDesign]=useState({ empDept: '', empDesignation: '' });
+  const [deptdesigndata,setDeptDesign]=useState({empDept: '',empDesignation: '' });
   useEffect(() => {
      const uid = userToken.Emp_Id;
       axios
         .get(
           `http://192.168.8.91:8084/inactive/phpapi/get_empdetails.php?uid=${uid}`
         )
-        .then((res) => {
-          if (res.data.status === "success") {
+        .then((res) => 
+        {
+          if (res.data.status === "success") 
+          {
             const user = res.data.user;
             setDeptDesign(
             {
@@ -204,79 +201,101 @@ const manPowerCloseStatus = async () =>
   };
   
   return (
-    <div className="max-w-8xl p-4 mx-auto mt-1 bg-white border-2 border-blue-200 shadow-lg page-container rounded-xl page-border-blue">
-     {/* Header with Title and Back Button */}
-      <div className="sticky top-0 z-50 w-full bg-white shadow-md">
-        <div className="flex items-center justify-between py-3">
+<div className="max-w-8xl p-4 mx-auto mt-1 bg-white border-2 border-blue-200 shadow-lg page-container rounded-xl page-border-blue">
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-50 bg-white shadow-md">
+        <div className="flex items-center justify-between py-1">
+          {/* Title in the center */}
           <div className="flex justify-center flex-grow">
-            <div className="bg-[#3D90D7] px-5 py-1.5 rounded-xl inline-block border-2 border-blue-400">
+            <div className="bg-[#3D90D7] px-1 py-1 rounded-xl inline-block border-2 border-blue-400">
               <h1 className="text-xl font-bold text-white">
                 Manpower Requisition Flow
               </h1>
             </div>
           </div>
+
+          {/* Close button on right */}
+          <button
+            type="button"
+            onClick={() => console.log("Close clicked")}
+            className="absolute right-4 top-4 text-gray-600 hover:text-red-600"
+          >
+            ✕
+          </button>
         </div>
+        {/* Thin separator line */}
+        <div className="h-0.5 bg-blue-500 w-full"></div>
       </div>
-      <div className="h-0.5 bg-blue-500 w-full mb-3"></div>
-      <form  className="space-y-0.5" noValidate>
-  {/**-----------------------------------------------Start Basic Information Here--------------------------------------------------*/}
-    <div className="bg-white rounded-xl shadow-xl p-5 mb-6 mt-3 border border-gray-100">
-          {/* Row 1:Location / Case ID / Date */}
-        <h1 className="text-black font-bold text-xl mb-4 px-4 py-2 rounded bg-gradient-to-r from-blue-300 via-purple-300 to-pink-300">
-          Basic Information:
-        </h1>
-          <div className="flex flex-wrap mb-4 -mx-2">
-           <div className="w-full px-2 sm:w-1/4">
-            <label className="block mb-1 font-medium text-blue-800 text-sm">
-              Location 
-            </label>
-            <input
-                type="text"
-                name="plant"
-                value={formData.PLANT}
-                readOnly
-                className={getFieldClass("plant")}
-              />
-          </div>
-            <div className="w-full px-2 sm:w-1/4">
-              <label className="block mb-1 font-medium text-sm text-blue-800">
-                Case ID 
-              </label>
-              <input
+
+      {/* Page Content with padding so it won't hide behind header */}
+      <div className="pt-[20px]"> 
+        <form className="space-y-0.5" noValidate>
+          {/**-----------------------------------------------Start Basic Information Here--------------------------------------------------*/}
+          <div className="bg-white rounded-xl shadow-xl p-5 mb-6 mt-3 border border-gray-100">
+            {/* Row 1:Location / Case ID / Date */}
+            <h1 className="text-black font-bold text-xl mb-4 px-4 py-2 rounded bg-gradient-to-r from-blue-300 via-purple-300 to-pink-300">
+              Basic Information:
+            </h1>
+            <div className="flex flex-wrap mb-4 -mx-2">
+              <div className="w-full px-2 sm:w-1/4">
+                <label className="block mb-1 font-medium text-blue-800 text-sm">
+                  Location
+                </label>
+                <input
+                  type="text"
+                  name="plant"
+                  value={formData.PLANT}
+                  readOnly
+                  className={getFieldClass("plant")}
+                />
+              </div>
+              <div className="w-full px-2 sm:w-1/4">
+                <label className="block mb-1 font-medium text-sm text-blue-800">
+                  Case ID
+                </label>
+                <input
                   type="text"
                   name="caseid"
                   value={formData.CHILD_CASEID}
                   readOnly
                   className={`${getFieldClass("caseid")}`}
-               />
+                />
+              </div>
+              <div className="w-full px-2 sm:w-1/2">
+                <CurrentDateField value={formData.tdate} />
+              </div>
             </div>
-            <div className="w-full px-2 sm:w-1/2">
-              <CurrentDateField value={formData.tdate} />
-            </div>
-          </div>
 
-          {/* Row 2: Full Name / Role */}
-          <div className="flex flex-wrap mb-4 -mx-2">
+            {/* Row 2: Full Name / Role */}
+            <div className="flex flex-wrap mb-4 -mx-2">
               <div className="w-full px-2 sm:w-1/4">
-                <label className="block mb-1 text-blue-800 text-sm">Requestor</label>
-              <input
-              type="text"
-              name="requestor"
-              value={formData.RAISER}
-              readOnly
-              className={`${getFieldClass("requestor")} border-0 outline outline-[0.5px] outline-gray-300`}             />
-              </div>
-              <div className="w-full px-2 sm:w-1/4">
-                <label className="block mb-1 text-blue-800 text-sm">Department</label>
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Requestor
+                </label>
                 <input
-                    type    = "text"
-                    name    = "requestor"
-                    value   = {deptdesigndata.empDept}
-                    readOnly
-                    className={`${getFieldClass("requestor")} border-0 outline outline-[0.5px] outline-gray-300`}/>
+                  type="text"
+                  name="requestor"
+                  value={formData.RAISER}
+                  readOnly
+                  className={`${getFieldClass("requestor")} border-0 outline outline-[0.5px] outline-gray-300`}
+                />
               </div>
               <div className="w-full px-2 sm:w-1/4">
-                <label className="block mb-1 text-blue-800 text-sm">Designation</label>
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Department
+                </label>
+                <input
+                  type="text"
+                  name="requestor"
+                  value={deptdesigndata.empDept}
+                  readOnly
+                  className={`${getFieldClass("requestor")} border-0 outline outline-[0.5px] outline-gray-300`}
+                />
+              </div>
+              <div className="w-full px-2 sm:w-1/4">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Designation
+                </label>
                 <input
                   type="text"
                   name="rmail_id"
@@ -287,102 +306,106 @@ const manPowerCloseStatus = async () =>
               </div>
 
               <div className="w-full px-2 sm:w-1/4">
-                <label className="block mb-1 text-blue-800 text-sm">Requestor Email</label>
-                  <input
-                    type="email"
-                    name="rmail_id"
-                    value={formData.REQ_MAIL}
-                    readOnly
-                    className={getFieldClass("rmail_id")}
-                  />
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Requestor Email
+                </label>
+                <input
+                  type="email"
+                  name="rmail_id"
+                  value={formData.REQ_MAIL}
+                  readOnly
+                  className={getFieldClass("rmail_id")}
+                />
               </div>
+            </div>
           </div>
-        </div>
-{/*******************************************-----End Of Basic Information----**********************************************/}
+          {/*******************************************-----End Of Basic Information----**********************************************/}
 
-{/**********************************************Start Job Requisition Details:*********************************/}
-{/* Card 2: Department and Job Details */}
-        <div className="bg-white rounded-xl shadow-xl p-5 mb-6 mt-3 border border-gray-100 !mb-4">
-           <h1 className="text-black font-bold text-xl mb-4 px-4 py-2 rounded bg-gradient-to-r from-blue-300 via-purple-300 to-pink-300">
-            Job Requisition Details:
+          {/**********************************************Start Job Requisition Details:*********************************/}
+          {/* Card 2: Department and Job Details */}
+          <div className="bg-white rounded-xl shadow-xl p-5 mb-6 mt-3 border border-gray-100 !mb-4">
+            <h1 className="text-black font-bold text-xl mb-4 px-4 py-2 rounded bg-gradient-to-r from-blue-300 via-purple-300 to-pink-300">
+              Job Requisition Details:
             </h1>
-          {/* Row 3: Email / Phone */}
-          <div className       = "flex flex-wrap mb-4 -mx-2 mt-[18px]">
-            <div className     = "w-full px-2 sm:w-1/3">
-              <label className = "block mb-1 text-blue-800 text-sm">
-                Requestor Department 
-              </label>
-               <input
+            {/* Row 3: Email / Phone */}
+            <div className="flex flex-wrap mb-4 -mx-2 mt-[18px]">
+              <div className="w-full px-2 sm:w-1/3">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Requestor Department
+                </label>
+                <input
                   type="text"
                   name="department"
                   value={formData.DEPT}
                   readOnly
                   className={getFieldClass("department")}
                 />
-            </div>
-            <div className="w-full px-2 sm:w-1/3">
-              <label className="block mb-1 text-blue-800 text-sm">
-                Required for Job Title 
-              </label>
-               <input
-              type="text"
-              name="jobtype"
-              value={formData.MANPOWER_DESG}
-              readOnly
-              className={getFieldClass("jobtype")}
-            />
-            </div>
-            <div className="w-full px-2 sm:w-1/3">
-              <label className="block mb-1 text-blue-800 text-sm">Employee Level </label>
-              <input
-                type="text"
-                name="recruitmentcycle"
-                value={formData.RECRUIT_CYCLE}
-                readOnly
-                className={getFieldClass("recruitmentcycle")}/>
-            </div>
-            <div className="w-full px-2 sm:w-1/3">
-              <label className="block mb-1 text-blue-800 text-sm">
-                Type of Employment{" "}
-              </label>
+              </div>
+              <div className="w-full px-2 sm:w-1/3">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Required for Job Title
+                </label>
+                <input
+                  type="text"
+                  name="jobtype"
+                  value={formData.MANPOWER_DESG}
+                  readOnly
+                  className={getFieldClass("jobtype")}
+                />
+              </div>
+              <div className="w-full px-2 sm:w-1/3">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Employee Level
+                </label>
+                <input
+                  type="text"
+                  name="recruitmentcycle"
+                  value={formData.RECRUIT_CYCLE}
+                  readOnly
+                  className={getFieldClass("recruitmentcycle")}
+                />
+              </div>
+              <div className="w-full px-2 sm:w-1/3">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Type of Employment{" "}
+                </label>
                 <input
                   type="text"
                   name="Position"
                   value={formData.POSITION}
                   readOnly
                   className={getFieldClass("Position")}
-              />
-            </div>
-             <div className="w-full px-2 sm:w-1/3">
-              <label className="block mb-1 text-blue-800 text-sm">
-                Qualification 
-              </label>
-              <input
+                />
+              </div>
+              <div className="w-full px-2 sm:w-1/3">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Qualification
+                </label>
+                <input
                   type="text"
                   name="qualf"
                   value={formData.EDUCATION}
                   readOnly
                   className={getFieldClass("qualf")}
-              />
+                />
+              </div>
             </div>
-          </div>
-          
-          <div className="flex flex-wrap mb-4 -mx-2">
-            <div className="w-full px-2 sm:w-1/4">
-              <label className="block mb-1 text-blue-800 text-sm">
-                Experience in Years 
-              </label>
-              <input
-                type="text"
-                name="exyear"
-                value={formData.EXP}
-                readOnly
-                className={getFieldClass("exyear")}
-              />
-             
-            </div>
-            <div className="w-full px-2 sm:w-1/4">
-              <label className="block mb-1 text-blue-800 text-sm">Hiring For</label>
+
+            <div className="flex flex-wrap mb-4 -mx-2">
+              <div className="w-full px-2 sm:w-1/4">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Experience in Years
+                </label>
+                <input
+                  type="text"
+                  name="exyear"
+                  value={formData.EXP}
+                  readOnly
+                  className={getFieldClass("exyear")}
+                />
+              </div>
+              <div className="w-full px-2 sm:w-1/4">
+                <label className="block mb-1 text-blue-800 text-sm">Hiring For</label>
                 <input
                   type="text"
                   name="hiringfor"
@@ -390,48 +413,48 @@ const manPowerCloseStatus = async () =>
                   readOnly
                   className={getFieldClass("hiringfor")}
                 />
-            </div>
+              </div>
 
-            <div className="w-full px-2 sm:w-1/4">
-              <label className="block mb-1 text-blue-800 text-sm">
-                Reporting To 
-              </label>
-              <input
-                type="text"
-                name="reportingto"
-                value={formData.REPORTING}
-                readOnly
-                className={getFieldClass("reportingto")}
-              />
-            </div>
-            <div className="w-full px-2 sm:w-1/4">
-              <label className="block mb-1 text-blue-800 text-sm">
-                Required Persons
-              </label>
-              <input
-                type="text"
-                name="req_pers"
-                value={formData.NUM_REQUIRE}
-                readOnly
-                className={getFieldClass("req_pers")}
-              />
+              <div className="w-full px-2 sm:w-1/4">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Reporting To
+                </label>
+                <input
+                  type="text"
+                  name="reportingto"
+                  value={formData.REPORTING}
+                  readOnly
+                  className={getFieldClass("reportingto")}
+                />
+              </div>
+              <div className="w-full px-2 sm:w-1/4">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Required Persons
+                </label>
+                <input
+                  type="text"
+                  name="req_pers"
+                  value={formData.NUM_REQUIRE}
+                  readOnly
+                  className={getFieldClass("req_pers")}
+                />
+              </div>
             </div>
           </div>
-        </div>
-{/**********************************************End Of Job Requisition Details:******************************/}
+          {/**********************************************End Of Job Requisition Details:******************************/}
 
-{/***********************************************Start Required Skills:*****************************************************/}
-     <div className="bg-white rounded-xl shadow-xl p-5 mb-6 mt-3 border border-gray-100 !mb-4">
-          <h1 className="text-black font-bold text-xl mb-4 px-4 py-2 rounded bg-gradient-to-r from-blue-300 via-purple-300 to-pink-300">
-          Required Skills:
-          </h1>
-          {/* Row 4: Technical Skills / Soft Skills */}
-          <div className="flex flex-wrap mb-4 -mx-2">
-            <div className="w-full px-2 sm:w-1/2">
-              <label className="block mb-1 text-blue-800 text-sm">
-                Technical Skills: 
-              </label>
-               <textarea
+          {/***********************************************Start Required Skills:*****************************************************/}
+          <div className="bg-white rounded-xl shadow-xl p-5 mb-6 mt-3 border border-gray-100 !mb-4">
+            <h1 className="text-black font-bold text-xl mb-4 px-4 py-2 rounded bg-gradient-to-r from-blue-300 via-purple-300 to-pink-300">
+              Required Skills:
+            </h1>
+            {/* Row 4: Technical Skills / Soft Skills */}
+            <div className="flex flex-wrap mb-4 -mx-2">
+              <div className="w-full px-2 sm:w-1/2">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Technical Skills:
+                </label>
+                <textarea
                   name="tecskill"
                   id="tecskill"
                   value={formData.TECH_SKILLS}
@@ -440,13 +463,13 @@ const manPowerCloseStatus = async () =>
                   readOnly
                   className={getFieldClass("tecskill")}
                 ></textarea>
-            </div>
+              </div>
 
-            <div className="w-full px-2 sm:w-1/2">
-              <label className="block mb-1 text-blue-800 text-sm">
-                Soft Skills:
-              </label>
-               <textarea
+              <div className="w-full px-2 sm:w-1/2">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Soft Skills:
+                </label>
+                <textarea
                   name="soft_skill"
                   id="soft_skill"
                   value={formData.SOFT_SKILLS}
@@ -455,16 +478,16 @@ const manPowerCloseStatus = async () =>
                   readOnly
                   className={getFieldClass("soft_skill")}
                 ></textarea>
+              </div>
             </div>
-          </div>
 
-          {/* Job Descriptions / Remarks */}
-          <div className="flex flex-wrap mb-4 -mx-2">
-            <div className="w-full px-2 sm:w-1/2">
-              <label className="block mb-1 text-blue-800 text-sm">
-                Job Description: 
-              </label>
-               <textarea
+            {/* Job Descriptions / Remarks */}
+            <div className="flex flex-wrap mb-4 -mx-2">
+              <div className="w-full px-2 sm:w-1/2">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  Job Description:
+                </label>
+                <textarea
                   name="jdesc"
                   id="jdesc"
                   value={formData.JOB_DESC}
@@ -473,158 +496,159 @@ const manPowerCloseStatus = async () =>
                   readOnly
                   className={getFieldClass("jdesc")}
                 ></textarea>
+              </div>
+
+              <div className="w-full px-2 sm:w-1/2">
+                <label className="block mb-1 text-blue-800 text-sm">
+                  User Remarks:
+                </label>
+                <textarea
+                  name="uremarks"
+                  id="uremarks"
+                  value={formData.REMARKS}
+                  rows="1"
+                  maxLength="100"
+                  readOnly
+                  className={getFieldClass("uremarks")}
+                ></textarea>
+              </div>
             </div>
+          </div>
+          {/***********************************************End Required Skills:*****************************************************/}
 
-            <div className="w-full px-2 sm:w-1/2">
-              <label className="block mb-1 text-blue-800 text-sm">
-                User Remarks: 
-              </label>
-              <textarea
-                name="uremarks"
-                id="uremarks"
-                value={formData.REMARKS}
-                rows="1"
-                maxLength="100"
-                readOnly
-                className={getFieldClass("uremarks")}
-              ></textarea>
+          <div className="max-w-5xl mx-auto mt-8">
+            <div className="text-center mb-4">
+              <h2 className="text-lg font-semibold text-white bg-gradient-to-r from-blue-600 to-blue-400 px-3 py-1 rounded-lg inline-block shadow-sm">
+                Job Requirement Details
+              </h2>
+            </div>
+            <div className="bg-white rounded-xl border-2 border-blue-200 shadow-sm overflow-hidden">
+              <table className="w-full">
+                <thead className="bg-gradient-to-r from-blue-500 to-blue-400">
+                  <tr>
+                    <th className="px-4 py-3 text-center text-white font-semibold text-sm">
+                      SNO
+                    </th>
+                    <th className="px-4 py-3 text-center text-white font-semibold text-sm">
+                      Job Title
+                    </th>
+                    <th className="px-4 py-3 text-center text-white font-semibold text-sm">
+                      Req By Date
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-t">
+                    <td className="px-4 py-3 text-center text-gray-700 text-sm">
+                      1
+                    </td>
+                    <td className="px-4 py-3 text-center text-gray-700 text-sm">
+                      {formData.JOB_TIT}
+                    </td>
+                    <td className="px-4 py-3 text-center text-gray-700 text-sm">
+                      {formData.REQ_BY_DT}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
-        </div>
-{/***********************************************End Required Skills:*****************************************************/}
-   <div className="max-w-5xl mx-auto mt-8">
-        <div className="text-center mb-4">
-          <h2 className="text-lg font-semibold text-white bg-gradient-to-r from-blue-600 to-blue-400 px-3 py-1 rounded-lg inline-block shadow-sm">
-            Job Requirement Details
-          </h2>
-        </div>
-      <div className="bg-white rounded-xl border-2 border-blue-200 shadow-sm overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-gradient-to-r from-blue-500 to-blue-400">
-            <tr>
-              <th className="px-4 py-3 text-center text-white font-semibold text-sm">
-                SNO
-              </th>
-              <th className="px-4 py-3 text-center text-white font-semibold text-sm">
-                Job Title
-              </th>
-              <th className="px-4 py-3 text-center text-white font-semibold text-sm">
-                Req By Date
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-t">
-              <td className="px-4 py-3 text-center text-gray-700 text-sm">
-                {formData.SNO}
-              </td>
-              <td className="px-4 py-3 text-center text-gray-700 text-sm">
-                {formData.JOB_TIT}
-              </td>
-              <td className="px-4 py-3 text-center text-gray-700 text-sm">
-                {formData.REQ_BY_DT}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+
+          {/* Approvals Section */}
+          {(formData.GM_STATUS ||
+            formData.PRJ_STATUS ||
+            formData.FUNC_STATUS ||
+            formData.SP_STATUS ||
+            formData.EVC_STATUS ||
+            formData.HO_HOD_STATUS) && (
+            <div className="bg-white rounded-xl shadow-xl p-5 mb-6 mt-3 border border-gray-100 !mb-4">
+              <h1 className="text-black font-bold text-xl mb-4 px-4 py-2 rounded bg-gradient-to-r from-blue-300 via-purple-300 to-pink-300">
+                Approvals:
+              </h1>
+
+              <div className="flex flex-wrap mb-4 -mx-2">
+                {formData.GM_STATUS && (
+                  <div className="w-full px-2 sm:w-1/2">
+                    <label className="block mb-1 text-blue-800 text-sm">GM:</label>
+                    <textarea
+                      value={formData.GM_REM}
+                      rows="1"
+                      maxLength="100"
+                      readOnly
+                      className={getFieldClass("tecskill")}
+                    />
+                  </div>
+                )}
+
+                {formData.PRJ_STATUS && (
+                  <div className="w-full px-2 sm:w-1/2">
+                    <label className="block mb-1 text-blue-800 text-sm">PRJ_HEAD:</label>
+                    <textarea
+                      value={formData.PRJ_REM}
+                      rows="1"
+                      maxLength="100"
+                      readOnly
+                      className={getFieldClass("soft_skill")}
+                    />
+                  </div>
+                )}
+
+                {formData.FUNC_STATUS && (
+                  <div className="w-full px-2 sm:w-1/2">
+                    <label className="block mb-1 text-blue-800 text-sm">FUNC_HEAD:</label>
+                    <textarea
+                      value={formData.FUNC_REM}
+                      rows="1"
+                      maxLength="100"
+                      readOnly
+                      className={getFieldClass("soft_skill")}
+                    />
+                  </div>
+                )}
+
+                {formData.SP_STATUS && (
+                  <div className="w-full px-2 sm:w-1/2">
+                    <label className="block mb-1 text-blue-800 text-sm">SP:</label>
+                    <textarea
+                      value={formData.SP_REM}
+                      rows="1"
+                      maxLength="100"
+                      readOnly
+                      className={getFieldClass("soft_skill")}
+                    />
+                  </div>
+                )}
+
+                {formData.EVC_STATUS && (
+                  <div className="w-full px-2 sm:w-1/2">
+                    <label className="block mb-1 text-blue-800 text-sm">EVC:</label>
+                    <textarea
+                      value={formData.EVC_REM}
+                      rows="1"
+                      maxLength="100"
+                      readOnly
+                      className={getFieldClass("soft_skill")}
+                    />
+                  </div>
+                )}
+
+                {formData.HO_HOD_STATUS && (
+                  <div className="w-full px-2 sm:w-1/2">
+                    <label className="block mb-1 text-blue-800 text-sm">HOD:</label>
+                    <textarea
+                      value={formData.HO_HOD_REM}
+                      rows="1"
+                      maxLength="100"
+                      readOnly
+                      className={getFieldClass("tecskill")}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </form>
       </div>
-    </div>
-{/*HOD Remarks (conditionally displayed and read-only if EVC)*/}
-{(
-  formData.GM_STATUS ||
-  formData.PRJ_STATUS ||
-  formData.FUNC_STATUS ||
-  formData.SP_STATUS ||
-  formData.EVC_STATUS ||
-  formData.HO_HOD_STATUS
-) && (
-  <div className="bg-white rounded-xl shadow-xl p-5 mb-6 mt-3 border border-gray-100 !mb-4">
-    <h1 className="text-black font-bold text-xl mb-4 px-4 py-2 rounded bg-gradient-to-r from-blue-300 via-purple-300 to-pink-300">
-      Approvals:
-    </h1>
-
-    <div className="flex flex-wrap mb-4 -mx-2">
-      {formData.GM_STATUS && (
-        <div className="w-full px-2 sm:w-1/2">
-          <label className="block mb-1 text-blue-800 text-sm">GM:</label>
-          <textarea
-            value={formData.GM_REM}
-            rows="1"
-            maxLength="100"
-            readOnly
-            className={getFieldClass("tecskill")}
-          />
-        </div>
-      )}
-
-      {formData.PRJ_STATUS && (
-        <div className="w-full px-2 sm:w-1/2">
-          <label className="block mb-1 text-blue-800 text-sm">PRJ_HEAD:</label>
-          <textarea
-            value={formData.PRJ_REM}
-            rows="1"
-            maxLength="100"
-            readOnly
-            className={getFieldClass("soft_skill")}
-          />
-        </div>
-      )}
-
-      {formData.FUNC_STATUS && (
-        <div className="w-full px-2 sm:w-1/2">
-          <label className="block mb-1 text-blue-800 text-sm">FUNC_HEAD:</label>
-          <textarea
-            value={formData.FUNC_REM}
-            rows="1"
-            maxLength="100"
-            readOnly
-            className={getFieldClass("soft_skill")}
-          />
-        </div>
-      )}
-
-        {formData.SP_STATUS && (
-          <div className="w-full px-2 sm:w-1/2">
-            <label className="block mb-1 text-blue-800 text-sm">SP:</label>
-            <textarea
-              value={formData.SP_REM}
-              rows="1"
-              maxLength="100"
-              readOnly
-              className={getFieldClass("soft_skill")}
-            />
-          </div>
-        )}
-
-        {formData.EVC_STATUS && (
-          <div className="w-full px-2 sm:w-1/2">
-            <label className="block mb-1 text-blue-800 text-sm">EVC:</label>
-            <textarea
-              value={formData.EVC_REM}
-              rows="1"
-              maxLength="100"
-              readOnly
-              className={getFieldClass("soft_skill")}
-            />
-          </div>
-        )}
-
-        {formData.HO_HOD_STATUS && (
-          <div className="w-full px-2 sm:w-1/2">
-            <label className="block mb-1 text-blue-800 text-sm">HOD:</label>
-            <textarea
-              value={formData.HO_HOD_REM}
-              rows="1"
-              maxLength="100"
-              readOnly
-              className={getFieldClass("tecskill")}
-            />
-          </div>
-        )}
-      </div>
-    </div>
-  )}
-      </form>
     </div>
   );
 }

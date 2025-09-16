@@ -145,24 +145,24 @@ const Participant = () => {
     {
       const search = searchText.toLowerCase();
       return (
-        (row.CASEID && row.CASEID.toLowerCase().includes(search)) ||
-        (row.PROCESSNAME && row.PROCESSNAME.toLowerCase().includes(search)) ||
-        (row.RAISER && row.RAISER.toLowerCase().includes(search)) ||
-        (row.raiser_date && row.raiser_date.toLowerCase().includes(search)) ||
-        (row.CURRENT_USER && row.CURRENT_USER.toLowerCase().includes(search)) ||
-        (row.ACTION_STATUS && row.ACTION_STATUS.toLowerCase().includes(search))
+        (row.CASEID         && row.CASEID.toLowerCase().includes(search)) ||
+        (row.PROCESSNAME    && row.PROCESSNAME.toLowerCase().includes(search)) ||
+        (row.RAISER         && row.RAISER.toLowerCase().includes(search)) ||
+        (row.raiser_date    && row.raiser_date.toLowerCase().includes(search)) ||
+        (row.CURRENT_USER   && row.CURRENT_USER.toLowerCase().includes(search)) ||
+        (row.ACTION_STATUS  && row.ACTION_STATUS.toLowerCase().includes(search))
       );
     });
   }, [data, searchText]);
-  // Calculate counts based on actual data - FIXED TO_DO handling
+  //Calculate Counts based on actual data - FIXED TO_DO handling
   const statusCounts = useMemo(() => 
   {
     const counts = 
     {
-      total: filteredData.length,
+      total    : filteredData.length,
       completed: 0,
-      pending: 0,
-      rejected: 0
+      pending  : 0,
+      rejected : 0
     };
    filteredData.forEach(row => 
    {
@@ -232,16 +232,15 @@ const Participant = () => {
   // DataGrid columns with improved styling - FIXED TO_DO display and added Details column
   const columns = 
   [
-{
-  field: 'SNO',
-  headerName: 'S.NO',
-  flex: 0.5,
-  minWidth: 80,
-  sortable: false,
-  filterable: false,
-  renderCell: (params) => params.api.getAllRowIds().indexOf(params.id) + 1,
-}
-,    {
+      {
+        field: 'SNO',
+        headerName: 'S.NO',
+        flex: 0.5,
+        minWidth: 80,
+        sortable: false,
+        filterable: false,
+        renderCell: (params) => params.api.getAllRowIds().indexOf(params.id) + 1,
+      },{
       field: 'details',
       headerName: 'Details',
       flex: 0.8,
@@ -274,18 +273,18 @@ const Participant = () => {
         <Button
           variant="outlined"
           size="small"
-          onClick={() => handleOpenModal(params.row, "view")}
+          onClick={() => handleOpenModal(params.row,"view")}
            sx={{
             backgroundColor: '#8e7ad5',
             color: 'white',
             fontSize: '11px',
             padding: '4px 12px',
             cursor: 'pointer',
-            '&:hover': {
+            '&:hover': 
+            {
               backgroundColor: '#7c68c3',
             }
-          }}
-        >
+          }}>
           open
         </Button>
       </Box>
@@ -332,7 +331,8 @@ const Participant = () => {
       headerName: 'ACTION STATUS',
       flex: 1.2,
       minWidth: 140,
-      renderCell: (params) => {
+      renderCell: (params) => 
+      {
         let color = '';
         const status = params.value?.toLowerCase();
         if (status === 'pending' || status === 'to_do') color = '#facc15'; // Yellow - Fixed case
@@ -347,7 +347,8 @@ const Participant = () => {
     },
   ];
   // Function to get status color
-  const getStatusColor = (status) => {
+  const getStatusColor = (status) => 
+  {
     const statusLower = status?.toLowerCase();
     if (statusLower === 'completed') return '#22c55e';
     if (statusLower === 'pending' || statusLower === 'to_do') return '#facc15';
@@ -363,7 +364,7 @@ const Participant = () => {
       return (
         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '150px' }}>
           <CircularProgress/>
-          <Typography sx={{ ml: 2 }}>Loading flow data...</Typography>
+          <Typography sx={{ ml:2 }}>Loading flow data...</Typography>
         </Box>
       );
     }
@@ -983,8 +984,7 @@ const Participant = () => {
               textOverflow: 'ellipsis',
               fontSize: '14px',
               position: 'relative', // Add this
-            }}
-          >
+            }}>
             Case ID: {selectedRowData?.CASEID} | Process: {selectedRowData?.PROCESSNAME}
             {/* Close Button moved inside header */}
             <IconButton
@@ -1013,68 +1013,80 @@ const Participant = () => {
         </Box>
       </Modal>
 {
-  processCaseId.type === "view"?
+  processCaseId.type === "view" ?
   (
-  <Modal open={manpowerOpen} onClose={handleCloseModal}>
-        <Box
+     <Modal open={manpowerOpen} onClose={handleCloseModal}>
+  <Box
+    sx={{
+      ...modalStyle,
+      maxHeight: "100vh",
+      overflowY: "auto",
+      position: "relative",
+    }}
+  >
+    <>
+      {/* Sticky Header */}
+      <Box
+        sx={{
+          position: "sticky",
+          top: 0,
+          zIndex: 10,
+        }}
+      >
+        <Typography
+          id="modal-modal-title"
+          variant="h6"
+          component="h2"
           sx={{
-              ...modalStyle,
-              maxHeight: "100vh",
-              overflowY: "auto",
-              position: "relative",
+            mb: 1,
+            textAlign: "center",
+            fontWeight: "bold",
+            backgroundImage:
+              "linear-gradient(90deg, rgb(131, 223, 239), rgb(223, 128, 217))",
+            color: "white",
+            padding: "6px",
+            borderRadius: "6px",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            fontSize: "14px",
+            position: "relative",
+          }}
+        >
+          Case ID: {selectedRowData?.CASEID} | Process:{" "}
+          {selectedRowData?.PROCESSNAME}
+          <IconButton
+            aria-label="close"
+            onClick={handleCloseModal}
+            sx={{
+              position: "absolute",
+              top: "50%",
+              right: "8px",
+              transform: "translateY(-50%)",
+              backgroundColor: "rgba(255, 255, 255, 0.2)",
+              borderRadius: "50%",
+              color: "white",
+              padding: "4px",
+              "&:hover": {
+                backgroundColor: "rgba(255, 255, 255, 0.3)",
+              },
             }}
-         >
-            <>
-              {/* VIEW MODE — DataFlow with header */}
-              <Typography
-                id="modal-modal-title"
-                variant="h6"
-                component="h2"
-                sx={{
-                  mb: 1,
-                  textAlign: "center",
-                  fontWeight: "bold",
-                  backgroundImage:
-                    "linear-gradient(90deg, rgb(131, 223, 239), rgb(223, 128, 217))",
-                  color: "white",
-                  padding: "6px",
-                  borderRadius: "6px",
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  fontSize: "14px",
-                  position: "relative",
-                }}
-              >
-                Case ID: {selectedRowData?.CASEID} | Process: {selectedRowData?.PROCESSNAME}
-                <IconButton
-                  aria-label="close"
-                  onClick={handleCloseModal}
-                  sx={{
-                    position: "absolute",
-                    top: "50%",
-                    right: "8px",
-                    transform: "translateY(-50%)",
-                    backgroundColor: "rgba(255, 255, 255, 0.2)",
-                    borderRadius: "50%",
-                    color: "white",
-                    padding: "4px",
-                    "&:hover": {
-                      backgroundColor: "rgba(255, 255, 255, 0.3)",
-                    },
-                  }}
-                >
-                  <CloseIcon sx={{ fontSize: 16 }} />
-                </IconButton>
-              </Typography>
-              <DataFlow
-                processname={processCaseId.processname ?? ""}
-                caseId={processCaseId.caseId ?? ""}
-                mode={processCaseId.type ?? ""}
-              />
-            </>
-        </Box>
-      </Modal>
+          >
+            <CloseIcon sx={{ fontSize: 16 }} />
+          </IconButton>
+        </Typography>
+      </Box>
+
+      {/* Content Scrolls */}
+      <DataFlow
+        processname={processCaseId.processname ?? ""}
+        caseId={processCaseId.caseId ?? ""}
+        mode={processCaseId.type ?? ""}
+      />
+    </>
+  </Box>
+</Modal>
+
   ):(
  <Modal open={manpowerOpen} onClose={handleCloseModal}>
   <Box

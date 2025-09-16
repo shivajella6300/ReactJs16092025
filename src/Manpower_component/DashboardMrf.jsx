@@ -1,131 +1,166 @@
-import React, { useEffect,useState ,Fragment } from "react";
+
+import React, { useEffect, useState, Fragment } from "react";
 import { DataGrid } from "@mui/x-data-grid";
 import Grid from "@mui/material/Grid";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
-import {BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip, Legend, ResponsiveContainer} from "recharts";
-import {Box,Paper,Typography,Button} from '@mui/material';
-import {Dialog,DialogHeader,DialogBody,DialogFooter} from "@material-tailwind/react";
-import axios  from 'axios';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,  PieChart,
+  Pie,
+  Cell
+   } from "recharts";
 
+
+import { Dialog, DialogHeader, DialogBody, DialogFooter } from "@material-tailwind/react";
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  TrendingUpIcon, 
+  UsersIcon, 
+  ClockIcon, 
+  CheckCircleIcon,
+  XCircleIcon,
+  ArrowRightIcon,
+  FilterIcon,
+  RefreshCwIcon,
+  BarChart3Icon,
+  EyeIcon,
+  EyeOffIcon,
+  BuildingIcon,
+  BriefcaseIcon,
+  CalendarIcon,
+  UserCheckIcon,
+  UserXIcon,
+  UserPlusIcon,
+  RotateCcwIcon,
+  ArrowLeftIcon,
+  BarChart3,
+  TrendingUp,
+  ChartBarIcon
+} from 'lucide-react';
+import axios from 'axios';
 
 const columns = [
-    { field: "PLANT", headerName: "Plant", flex: 3, minWidth: 230 }, // bigger
-    { field: "RaiserCount", headerName: "RaiserCount", flex: 1, minWidth: 80 },
-    { field: "Pending", headerName: "Pending", flex: 1, minWidth: 80 },
-    { field: "Joined", headerName: "Joined", flex: 1, minWidth: 60 },
-    { field: "Transferred", headerName: "Transferred", flex: 1, minWidth: 80 },
-    {
-      field: "Reverted",
-      headerName: "Reverted",
-      description: "This column has a value getter and is not sortable.",
-      sortable: false,
-      flex: 1,
-      minWidth: 80,
-     },
-    { field: "WIP", headerName: "WIP", flex: 1, minWidth: 60 },
-];
-export default function DashboardMrf() 
-{
-  const [userToken, setToken] = useState(() => 
+  { field: "PLANT", headerName: "Plant", flex: 3, minWidth: 230 },
+  { field: "RaiserCount", headerName: "Raiser Count", flex: 1, minWidth: 120 },
+  { field: "Pending", headerName: "Pending", flex: 1, minWidth: 100 },
+  { field: "Joined", headerName: "Joined", flex: 1, minWidth: 100 },
+  { field: "Transferred", headerName: "Transferred", flex: 1, minWidth: 120 },
   {
+    field: "Reverted",
+    headerName: "Reverted",
+    description: "This column has a value getter and is not sortable.",
+    sortable: false,
+    flex: 1,
+    minWidth: 100,
+  },
+  { field: "WIP", headerName: "WIP", flex: 1, minWidth: 80 },
+];
+
+export default function DashboardMrf() {
+  const [userToken, setToken] = useState(() => {
     const stored = localStorage.getItem("userInfo");
     return stored ? JSON.parse(stored) : null;
   });
-  const [open,setOpen] = useState(false);
+  
+  const [open, setOpen] = useState(false);
   const [data, setData] = useState([]);
-  const [rows,setRows]=useState([]);
-  const [rows1,setRows1]=useState([]);
-  const [rows2,setRows2]=useState([]);
-  const [rows3,setRows3]=useState([]);
-  // 🔹 Filter states
+  const [rows, setRows] = useState([]);
+  const [rows1, setRows1] = useState([]);
+  const [rows2, setRows2] = useState([]);
+  const [rows3, setRows3] = useState([]);
+  const [selectedRow, setSelectedRow] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [expandedRow, setExpandedRow] = useState(null);
+  const [expandedRow1, setExpandedRow1] = useState(null);
+
+  // Filter states
   const [plant, setPlant] = useState("");
   const [designation, setDesignation] = useState("");
-
   const [plant1, setPlant1] = useState("");
   const [designation1, setDesignation1] = useState("");
-  const [year1,setYear1]=useState("");
-  
-  const fetchData = async (plant, WIPStatus) => 
-  {
-  try 
-  {
-    const response = await axios.get(
-      "http://127.0.0.1:8000/api/hr_requisition_list",
-      {
-        headers: 
+  const [year1, setYear1] = useState("");
+
+const pieData = [
+  { name: "Open", value: 20, color: "#3b82f6" },
+  { name: "In Progress", value: 15, color: "#10b981" },
+  { name: "Closed", value: 10, color: "#f59e0b" },
+];
+const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
+    const pieDatas = (data?.PlantWiseStatusCount || []).map((plant, idx) => ({
+    name: plant.PLANT,
+    value: plant.count, // make sure you have a "count" field for each plant
+    color: COLORS[idx % COLORS.length],
+  }));
+
+
+  const fetchData = async (plant, WIPStatus) => {
+    try {
+      const response = await axios.get(
+        "http://127.0.0.1:8000/api/hr_requisition_list",
         {
-           "Content-Type": "application/json",
-           Accept: "application/json",
-           Authorization: `Bearer ${userToken?.token}`,
-        },
-      }
-    );
-    const responseData = response.data.data || [];
-    // ✅ Filtering
-    const filteredData = responseData.filter((row) => 
-    {
-      let plantMatch  = true;
-      let statusMatch = true;
-      if (plant) 
-      {
-        plantMatch = row.PLANT === plant;
-      }
-      if (WIPStatus) 
-      {
-        statusMatch = row.STATUS === WIPStatus;
-      }
-      return plantMatch && statusMatch;
-    });
-    // ✅ Just set rows here (no modal logic)
-    setRows(filteredData);
-  } 
-  catch (error) 
-  {
-    console.error("Error fetching data:", error);
-  }
-};
-// 🔹 Fetch data function
-const fetchData3 = async (plant1 = "", designation1 = "",year1="") => {
-  setLoading(true);
-  try {
-    const response = await axios.get("http://localhost:8000/api/filterOverallCount", {
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        "Authorization": `Bearer ${userToken?.token}`
-      },
-      params: {   // ✅ send filters (empty at first)
-        plant_code: plant1,
-        designation: designation1,
-        year:year1
-      }
-    });
-
-    if (response.data.success) {
-      setRows3(response.data.data);
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            Authorization: `Bearer ${userToken?.token}`,
+          },
+        }
+      );
+      const responseData = response.data.data || [];
+      const filteredData = responseData.filter((row) => {
+        let plantMatch = true;
+        let statusMatch = true;
+        if (plant) {
+          plantMatch = row.PLANT === plant;
+        }
+        if (WIPStatus) {
+          statusMatch = row.STATUS === WIPStatus;
+        }
+        return plantMatch && statusMatch;
+      });
+      setRows(filteredData);
+    } catch (error) {
+      console.error("Error fetching data:", error);
     }
-  } catch (error) {
-    console.error("Error fetching data:", error);
-  } finally {
-    setLoading(false);
-  }
-};
-
-// 🔹 Fetch initially (no filters)
-useEffect(() => {
-  fetchData3();  // ✅ empty means overall data
-}, []);
-
-const resetFilters = () => {
-     setPlant1("");
-     setYear1("");
-     setDesignation1("");
-     fetchData3(); 
   };
 
-  useEffect(() => 
-  {
+  const fetchData3 = async (plant1 = "", designation1 = "", year1 = "") => {
+    setLoading(true);
+    try {
+      const response = await axios.get("http://localhost:8000/api/filterOverallCount", {
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "Authorization": `Bearer ${userToken?.token}`
+        },
+        params: {
+          plant_code: plant1,
+          designation: designation1,
+          year: year1
+        }
+      });
+
+      if (response.data.success) {
+        setRows3(response.data.data);
+      }
+    } catch (error) {
+      console.error("Error fetching data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData3();
+  }, []);
+
+  const resetFilters = () => {
+    setPlant1("");
+    setYear1("");
+    setDesignation1("");
+    fetchData3();
+  };
+
+  useEffect(() => {
     async function statusCountData() {
       try {
         const response = await fetch("http://127.0.0.1:8000/api/overallMrfStatusCount", {
@@ -144,809 +179,869 @@ const resetFilters = () => {
     }
     if (userToken) {
       statusCountData();
-      fetchData(null,null);
+      fetchData(null, null);
     }
-     
   }, [userToken]);
-//----------------------------Modal For the WIP Status Process------------------
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const response = await fetch("http://127.0.0.1:8000/api/agingAnalaysisAprvls", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": `Bearer ${userToken?.token}`,
+          },
+        });
+        const result = await response.json();
+        setRows1(result.data || []);
+      } catch (err) {
+        console.error("Error In Fetching Data");
+      }
+    };
+
+    const fetchData1 = async () => {
+      try {
+        const response = await fetch("http://127.0.0.1:8000/api/agingHRAnalaysis", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Authorization": `Bearer ${userToken?.token}`,
+          },
+        });
+        const result = await response.json();
+        setRows2(result.data || []);
+      } catch (err) {
+        console.error("Error In Fetching Data");
+      }
+    };
+
+    if (userToken.token) {
+      fetchData1();
+      fetchData();
+    }
+  }, []);
+
   const handleCellClick = (params) => {
-  if (params.field === "WIP") {
-    fetchData(params.id, params.field).then(() => {
-      // ✅ Now open modal only after filtered data is ready
-      setOpen(true);
-      setSelectedRow(params.row);
-    });
-  }
-};
-// Hardcoded statuses
-const STATUS_LIST = ['Transferred', 'Reverted', 'Joined', 'WIP'];
-// Generate chartData safely
-const chartData = (STATUS_LIST || []).map(status => {
-  const row = { status };
-  // Only loop if data.PlantWiseStatusCount exists
-  (data?.PlantWiseStatusCount || []).forEach(plant => {
-    row[plant.PLANT] = plant[status] || 0;
-  });
-  return row;
-});
-//new table Code here ---
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [expandedRow, setExpandedRow] = useState(null); // Track expanded row
-  const [expandedRow1, setExpandedRow1] = useState(null); // Track expanded row
+    if (params.field === "WIP") {
+      fetchData(params.id, params.field).then(() => {
+        setOpen(true);
+        setSelectedRow(params.row);
+      });
+    }
+  };
 
   const toggleRow = (id) => {
     setExpandedRow(expandedRow === id ? null : id);
   };
 
-  const handleRowToggle = (plant) => 
-  {
+  const handleRowToggle = (plant) => {
     setExpandedRow1(expandedRow1 === plant ? null : plant);
   };
+  const handleBack = () => {
+    navigate(-1);
+  };
+  const STATUS_LIST = ['Transferred', 'Reverted', 'Joined', 'WIP'];
+  const chartData = (STATUS_LIST || []).map(status => {
+    const row = { status };
+    (data?.PlantWiseStatusCount || []).forEach(plant => {
+      row[plant.PLANT] = plant[status] || 0;
+    });
+    return row;
+  });
 
-  useEffect(() => {
-    //console.log(userToken.token);
-    const fetchData = async () => {
-        try {
-          const response = await fetch("http://127.0.0.1:8000/api/agingAnalaysisAprvls", 
-          {
-            method: "GET", 
-            headers: 
-            {
-              "Content-Type": "application/json", // tells server we're sending JSON
-              "Accept": "application/json",       // tells server we expect JSON back
-              "Authorization": `Bearer ${userToken?.token}`, // replace with your token if needed
-            },
-          });
-          const result = await response.json();         
-          setRows1(result.data || []);
-        } catch (err) {
-          console.err("Error In Fetching Data");
-        } 
-      };
- const fetchData1= async () => {
-        try {
-          const response = await fetch("http://127.0.0.1:8000/api/agingHRAnalaysis", 
-          {
-            method: "GET", 
-            headers: 
-            {
-              "Content-Type": "application/json", // tells server we're sending JSON
-              "Accept": "application/json",       // tells server we expect JSON back
-              "Authorization": `Bearer ${userToken?.token}`, // replace with your token if needed
-            },
-          });
-          const result = await response.json();         
-          setRows2(result.data || []);
-        } catch (err) {
-          console.err("Error In Fetching Data");
-        } 
-      };
-      if(userToken.token)
-      {
-        fetchData1();
-        fetchData();
-      }
-  }, []);
   const paginationModel = { page: 0, pageSize: 5 };
+
+  const statusCards = [
+    {
+      title: "Raiser Count",
+      value: data.OverStatusCount?.RaiserCount || 0,
+      icon: UserPlusIcon,
+      gradient: "from-blue-500 to-blue-600",
+      bgGradient: "from-blue-50 to-blue-100",
+      iconBg: "bg-blue-500"
+    },
+    {
+      title: "Pending",
+      value: data.OverStatusCount?.Pending || 0,
+      icon: ClockIcon,
+      gradient: "from-amber-500 to-orange-500",
+      bgGradient: "from-amber-50 to-orange-100",
+      iconBg: "bg-amber-500"
+    },
+    {
+      title: "Completed",
+      value: data.OverStatusCount?.Approval || 0,
+      icon: CheckCircleIcon,
+      gradient: "from-green-500 to-emerald-500",
+      bgGradient: "from-green-50 to-emerald-100",
+      iconBg: "bg-green-500"
+    }
+  ];
+
+  const hrStatusCards = [
+    {
+      title: "Transfer",
+      value: data.OverStatusCount?.Transfer || 0,
+      icon: ArrowRightIcon,
+      gradient: "from-purple-500 to-purple-600",
+      bgGradient: "from-purple-50 to-purple-100",
+      iconBg: "bg-purple-500"
+    },
+    {
+      title: "Joined",
+      value: data.OverStatusCount?.Joined || 0,
+      icon: UserCheckIcon,
+      gradient: "from-emerald-500 to-teal-500",
+      bgGradient: "from-emerald-50 to-teal-100",
+      iconBg: "bg-emerald-500"
+    },
+    {
+      title: "Reverted",
+      value: data.OverStatusCount?.Reverted || 0,
+      icon: RotateCcwIcon,
+      gradient: "from-rose-500 to-pink-500",
+      bgGradient: "from-rose-50 to-pink-100",
+      iconBg: "bg-rose-500"
+    },
+    {
+      title: "WIP",
+      value: data.OverStatusCount?.WIP || 0,
+      icon: TrendingUpIcon,
+      gradient: "from-indigo-500 to-blue-500",
+      bgGradient: "from-indigo-50 to-blue-100",
+      iconBg: "bg-indigo-500"
+    }
+  ];
+
   return (
-    <>
-{/*********************Modal Of the WIP Details***********************************/}
-<Dialog open={open} handler={setOpen} size="lg" className="rounded-2xl shadow-xl">
- <DialogHeader className="p-0 rounded-t-2xl overflow-hidden">
-      <div className="relative w-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 px-4 py-2 flex items-center justify-between">
-        {/* Title */}
-        <h3 className="text-lg font-semibold text-white font-inter">
-          {`MRF WIP Status - ${rows[0]?.PLANT||""}`}
-        </h3>
-        {/* Close Button */}
-        <button
-        onClick={() => {
-              setOpen(false);
-            }}
-          className="text-white hover:text-red-200 text-3xl font-bold leading-none focus:outline-none"
+    <div className="min-h-screen  p-6">
+      <div className="max-w-7xl w-full mx-auto p-10 
+                rounded-3xl shadow-2xl 
+                border border-gray-300 
+                bg-gradient-to-br from-pink-100 via-gray-50 to-gray-100 space-y-10">
+             <div className="flex items-center bg-white rounded-2xl shadow-lg px-8 py-6 border border-gray-200">
+  {/* Left Accent Icon */}
+  <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-md mr-4">
+    <BriefcaseIcon className="w-6 h-6" />
+  </div>
+
+  {/* Title + Subtitle */}
+  <div className="flex-1">
+    <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+   Manpower Dashboard
+    </h1>
+    <p className="text-gray-500 text-sm mt-1">
+      Submit a request for hiring, replacements, or manpower planning
+    </p>
+  </div>
+
+  {/* Back Button */}
+ <motion.button
+    onClick={handleBack}
+    whileHover={{ scale: 1.05 }}
+    whileTap={{ scale: 0.95 }}
+    className="flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-blue-500 to-blue-600 
+      text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-300 
+      hover:from-blue-600 hover:to-blue-700 font-medium"
+  >
+    <ArrowLeftIcon className="w-5 h-5" />
+    Back
+  </motion.button>
+</div>
+        
+        {/* Enhanced Header */}
+        {/* <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-8"
         >
-          &times;
-        </button>
-      </div>
-    </DialogHeader>
+          <div className="inline-flex items-center gap-3 bg-white rounded-2xl shadow-lg px-8 py-4 border border-gray-100">
+            <BarChart3Icon className="w-8 h-8 text-blue-600" />
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+              Manpower Dashboard
+            </h1>
+          </div>
+        </motion.div> */}
 
-<DialogBody className="p-0 bg-slate-50 text-gray-800 my-0 mx-3">
-  <div className="shadow-lg border border-gray-300 overflow-hidden rounded-lg">
-    <div className="overflow-auto max-h-[400px]">
-     <table className="min-w-[1200px] table-auto text-sm border-collapse font-inter">
-      <thead className="bg-blue-600 text-white text-xs font-semibold uppercase tracking-wider sticky top-0">
-        <tr>
-          <th className="px-4 py-3 border border-blue-500 font-semibold w-10">  S.No         </th>
-          <th className="px-6 py-3 border border-blue-500 font-semibold">       Plant        </th>
-          <th className="px-4 py-3 border border-blue-500 font-semibold w-40">  ChildCaseIds </th>
-          <th className="px-4 py-3 border border-blue-500 font-semibold w-20">  EMPID        </th>
-          <th className="px-4 py-3 border border-blue-500 font-semibold">       Designation  </th>
-          <th className="px-4 py-3 border border-blue-500 font-semibold">       STATUS       </th>
-          <th className="px-4 py-3 border border-blue-500 font-semibold w-20">  EMPID        </th>
-          <th className="px-4 py-3 border border-blue-500 font-semibold">       Designation  </th>
-          <th className="px-4 py-3 border border-blue-500 font-semibold">       STATUS       </th>
-        </tr>
-        {/* Filter row */}
-      </thead>
-      <tbody>
-        {rows.map((row, index) => (
-          <tr
-            key={index}
-            className={`transition-all duration-150 ${
-              index % 2 === 0 ? "bg-white" : "bg-blue-50"
-            } hover:bg-blue-100`}>
-            <td className="px-4 py-3 border border-gray-300 text-gray-700 font-medium text-center">{index + 1}                   </td>
-            <td className="px-4 py-3 border border-gray-300 text-gray-700 font-medium w-60">       {row?.PLANT||""}              </td>
-            <td className="px-4 py-3 border border-gray-300 text-blue-700 font-semibold">          {row?.CHILD_CASEID||""}       </td>
-            <td className="px-4 py-3 border border-gray-300 text-gray-700 font-medium">            {row?.EMPID||""}              </td>
-            <td className="px-4 py-3 border border-gray-300 text-gray-700 font-medium w-40">       {row?.MANPOWER_DESG||""}       </td>
-            <td className="px-4 py-3 border border-gray-300 text-gray-700 font-medium w-40">       {row?.STATUS||""}              </td>
-            <td className="px-4 py-3 border border-gray-300 text-gray-700 font-medium">            {row?.EMPID||""}              </td>
-            <td className="px-4 py-3 border border-gray-300 text-gray-700 font-medium w-40">       {row?.MANPOWER_DESG||""}       </td>
-            <td className="px-4 py-3 border border-gray-300 text-gray-700 font-medium w-40">       {row?.STATUS||""}              </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-    </div>
-  </div>
-</DialogBody>
-  <DialogFooter className="border-t border-gray-200 px-1 py-2 bg-gray-50 rounded-b-2xl">
-   <Button
-      variant="text"
-      color="red"
-      onClick={() => {
-        setOpen(false);
-      }}
-      className="font-semibold hover:bg-red-100 text-red-600 font-inter">
-      Close
-    </Button>
-  </DialogFooter>
-</Dialog>
-
-<Grid container spacing={2} sx={{ mb: 1 ,mt:1}}>
-  {/* Left side - HR Status */}
-  <Grid container spacing={2} sx={{ mb: 1 }}>
-   {/* Right side - Status */}
-  <Grid item xs={6}>
-   <Card sx={{ p: 1, borderRadius: 2, boxShadow: "0 4px 16px rgba(0,0,0,0.1)" }}>
-    <Typography
-      variant="h6"
-      sx={{
-        mb: 1,
-        p:1,
-        fontWeight: 600,
-        textAlign: "center", // ✅ center text
-        background: "linear-gradient(to right, #4facfe, #00f2fe)", // ✅ gradient background
-        color: "white", // ✅ make text readable
-        borderRadius: 2, // ✅ rounded corners
-      }}
-    >
-  MRF Status
-</Typography>
-    <Grid container spacing={2}>
-       {/* Rejected */}
-      <Grid item xs={4}>
-        <Card 
-          sx={{ 
-            background: "linear-gradient(135deg, #f6d365 0%, #fda085 100%)",
-            color: "#6b3e26",
-            boxShadow: "0 4px 16px rgba(246, 211, 101, 0.3)",
-            borderRadius: 2,
-            height: 130
-          }}>
-          <CardContent sx={{ textAlign: "center", py: 2, px: 2 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
-              Raiser Count
-            </Typography>
-            <Typography variant="h4" sx={{fontWeight:700,mb:0.5 }}>
-              {data.OverStatusCount?.RaiserCount || ""}
-            </Typography>
-          </CardContent>
-        </Card>
-      </Grid>
-      {/* Pending */}
-      <Grid item xs={4}>
-        <Card 
-          sx={{ 
-            background: "linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)",
-            color: "#6b2d2d",
-            boxShadow: "0 4px 16px rgba(255, 154, 158, 0.3)",
-            borderRadius: 2,
-            height: 130
-          }}>
-          <CardContent sx={{ textAlign: "center", py: 2, px: 2 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
-              Pending
-            </Typography>
-            <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-              {data.OverStatusCount?.Pending || 0}
-            </Typography>
-          </CardContent>
-        </Card>
-      </Grid>
-      {/* Completed */}
-      <Grid item xs={4}>
-        <Card 
-          sx={{ 
-            background: "linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)",
-            color: "#0a3d62",
-            boxShadow: "0 4px 16px rgba(161, 196, 253, 0.3)",
-            borderRadius: 2,
-            height: 130
-          }}>
-          <CardContent sx={{ textAlign: "center", py: 2, px: 2 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
-              Completed
-            </Typography>
-            <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-              {data.OverStatusCount?.Approval || ""}
-            </Typography>
-          </CardContent>
-        </Card>
-      </Grid>
-    </Grid>
-  </Card>
-</Grid>
-  {/* Left side - HR Status */}
-  <Grid item xs={6}>
-    <Card sx={{ p: 1, borderRadius: 2, boxShadow: "0 4px 16px rgba(0,0,0,0.1)" }}>
-      <Typography variant="h6" 
-      sx={{
-        mb: 1,
-        p:1,
-        fontWeight: 600,
-        textAlign: "center", // ✅ center text
-        background: "linear-gradient(to right, #4facfe, #00f2fe)", // ✅ gradient background
-        color: "white", // ✅ make text readable
-        borderRadius: 2, // ✅ rounded corners
-      }}>
-        MRF HR Status
-      </Typography>
-      <Grid container spacing={2}>
-        {/* Transfer */}
-        <Grid item xs={3}>
-          <Card 
-            sx={{ 
-              background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-              color: "white",
-              boxShadow: "0 4px 16px rgba(102, 126, 234, 0.3)",
-              borderRadius: 2,
-              height: 130
-            }}>
-            <CardContent sx={{ textAlign: "center", py: 2, px: 2 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
-                Transfer
-              </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-                {data.OverStatusCount?.Transfer || 0}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-        {/* Joined */}
-        <Grid item xs={3}>
-          <Card 
-            sx={{ 
-              background: "linear-gradient(135deg, #11998e 0%, #38ef7d 100%)",
-              color: "white",
-              boxShadow: "0 4px 16px rgba(17, 153, 142, 0.3)",
-              borderRadius: 2,
-              height: 130
-            }}>
-            <CardContent sx={{ textAlign: "center", py: 2, px: 2 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
-                Joined
-              </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-                {data.OverStatusCount?.Joined || 0}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-        {/* Reverted */}
-        <Grid item xs={3}>
-          <Card 
-            sx={{ 
-              background: "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
-              color: "white",
-              boxShadow: "0 4px 16px rgba(240, 147, 251, 0.3)",
-              borderRadius: 2,
-              height: 130
-            }}>
-            <CardContent sx={{textAlign:"center",py: 2,px: 2 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
-                Reverted
-              </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-                {data.OverStatusCount?.Reverted || 0}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        {/* WIP */}
-        <Grid item xs={3}>
-          <Card 
-            sx={{ 
-              background: "linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)",
-              color: "#8B4513",
-              boxShadow: "0 4px 16px rgba(252, 182, 159, 0.3)",
-              borderRadius: 2,
-              height: 130
-            }}>
-            <CardContent sx={{ textAlign: "center", py: 1, px: 1 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 0.5 }}>
-                WIP
-              </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-                {data.OverStatusCount?.WIP || 0}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
-    </Card>
-  </Grid>
-</Grid>
-</Grid>
-     {/* Table + Bar Graph */}
-    <Grid container spacing={2}>
-      {/* Data Table on Left */}
-      <Grid item xs={7}>
-      <Paper sx={{
-        width: '100%',height: 270,
-        padding: 2,
-        border: '1px solid gray',
-        borderRadius: '8px',
-      }}>
-      {/* Search bar */}
-      <Box sx={{
-        width: '100%',
-        height: '100%',
-        borderRadius: '5px',
-      }}>
-      <Box
-          sx={{
-            width: '100%',
-            textAlign: 'center',
-            py: 0,
-            borderRadius: 1,
-            background: 'linear-gradient(90deg, #ff7e5f, #feb47b, #86a8e7)', // gradient background
-          }}>
-          <h1 style={{ margin: 0, color: 'white', fontWeight: 'bold' }}>
-            Plants And Status Counts
-          </h1>
-        </Box>
-        <DataGrid
-            rows={data.PlantWiseStatusCount}
-            columns={columns}
-            onCellClick={handleCellClick}
-            getRowId={(row) => row.PLANT} 
-            getRowClassName={(params) =>
-            params.indexRelativeToCurrentPage % 2 === 0 ? 'even-row' : ''
-            }
-            autoHeight={false}
-            rowHeight={30}
-            columnHeaderHeight={30}
-           sx={{
-            width: '100%',
-            height: '80%',
-            '& .MuiDataGrid-columnHeaders': 
-            {
-              backgroundColor: '#CDC1FF',
-            },
-            '& .MuiDataGrid-columnHeader': 
-            {
-              backgroundColor: '#CDC1FF',
-              fontWeight: 'bold',
-            },
-            '& .MuiDataGrid-columnHeaderTitle': {
-              fontWeight: 'bold',
-              color: '#000',
-            },
-            '& .MuiDataGrid-row:hover': {
-              backgroundColor: '#f0f9ff',
-            },
-            '& .even-row': {
-              backgroundColor: '#F2F2F2',
-            },
-            fontSize: '13px',
-            color: 'black',
-          }}
-        />
-      </Box>
-    </Paper>
-    </Grid>
-      {/* Bar Graph on Right */}
-     <Grid item xs={5}>
-      <Paper sx={{ height: 270, p: 1 }}>
-      {/* Centered Title */}
-        <Typography 
-          variant="h6" 
-          gutterBottom 
-          sx={{ textAlign: 'center', fontWeight: 700 }}>
-          Plants vs Status
-        </Typography>
-        <ResponsiveContainer width="100%" height="90%">
-          <BarChart data={chartData || []}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis 
-              dataKey="status" 
-              tick={{fontSize: 14, fontWeight: 600, fill: '#333' }} 
-            />
-            <YAxis 
-              tick={{fontSize: 14, fontWeight: 600, fill: '#333' }} 
-            />
-            <Tooltip />
-            <Legend 
-              wrapperStyle={{ fontSize: 13, fontWeight: 600 }} 
-            />
-            {(data?.PlantWiseStatusCount || []).map((plant, idx) => (
-              <Bar 
-                key={idx} 
-                dataKey={plant.PLANT} 
-                fill={["#1976d2", "#4caf50", "#ff9800", "#f44336"][idx % 4]} 
-              />
-            ))}
-          </BarChart>
-        </ResponsiveContainer>
-      </Paper>
-     </Grid>
-    </Grid>
-
-   <div className="p-2 bg-gray-50 rounded-lg mt-5">
-      <div className="bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-orange-400 to-purple-500 px-2 py-1">
-          <h2 className="text-white font-semibold text-lg text-center">
-           Aging Analaysis For Approvals
-            {/* Aging Analaysis For HR */}
-          </h2>
-        </div>
-       {/* Table */}
-    <div className="overflow-x-auto overflow-y-auto max-h-[500px]">
-  <table className="w-full border-collapse min-w-max">
-    <thead className="bg-purple-100">
-      <tr className="text-sm">
-         <th className="p-2 border border-gray-300 text-left">S.No</th>
-        <th className="p-2 border border-gray-300 text-left">Plant</th>
-        <th className="p-2 border border-gray-300 text-left">GM</th>
-        <th className="p-2 border border-gray-300 text-left">PRJ_HEAD</th>
-        <th className="p-2 border border-gray-300 text-left">FUNC_HEAD</th>
-        <th className="p-2 border border-gray-300 text-left">SP</th>
-        <th className="p-2 border border-gray-300 text-left">HOD</th>
-        <th className="p-2 border border-gray-300 text-left">EVC</th>
-        <th className="p-2 border border-gray-300 text-left">Average</th>
-        <th className="p-2 border border-gray-300 text-left">Action</th>
-      </tr>
-    </thead>
-    <tbody className="bg-white">
-      {rows1.map((plant, pIndex) => {
-        const children = plant.children || [];
-        return (
-          <Fragment key={plant.PLANT}>
-            <tr className="border-b border-gray-200 hover:bg-purple-50 transition-colors duration-200 text-sm">
-              <td className="px-2 py-1 p-1 border border-gray-300">{pIndex + 1}</td>
-              <td className="px-2 py-1 p-1 border border-gray-300 font-bold">{plant.PLANT}</td>
-              <td className="px-2 py-1 p-1 border border-gray-300">{plant.plant_average_delays?.RAISER_to_GM || ""}</td>
-              <td className="px-2 py-1 p-1 border border-gray-300">{plant.plant_average_delays?.GM_to_PRJ || ""}</td>
-              <td className="px-2 py-1 p-1 border border-gray-300">{plant.plant_average_delays?.PRJ_to_FUNC || ""}</td>
-              <td className="px-2 py-1 p-1 border border-gray-300">{plant.plant_average_delays?.FUNC_to_SP || ""}</td>
-              <td className="px-2 py-1 p-1 border border-gray-300">{plant.plant_average_delays?.RAISER_to_HO_HOD || ""}</td>
-              <td className="px-2 py-1 p-1 border border-gray-300">{plant.plant_average_delays?.HO_HOD_to_EVC || ""}</td>
-              <td className="px-2 py-1 p-1 border border-gray-300">{plant.plant_average_delays?.Average || ""}</td>
-              <td className="px-2 py-1 border border-gray-300  text-center">
-                <button
-                  onClick={() => toggleRow(plant.PLANT)}
-                  className="px-3 py-1 bg-purple-500 text-white rounded text-sm">
-                  {expandedRow === plant.PLANT ? "Hide" : "Expand"}
-                </button>
-              </td>
-            </tr>
-            {/* Expanded Subtable */}
-            {expandedRow === plant.PLANT && (
-              <tr>
-                <td colSpan="10" className="p-4 bg-purple-50 border-b border-gray-200">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm border border-gray-300 rounded-md min-w-max">
-                      <thead className="bg-purple-200">
-                        <tr>
-                          <th className="p-1 border border-gray-300 text-left">CaseId</th>
-                           <th className="p-1 border border-gray-300 text-left">SubCaseIds</th>
-                          <th className="p-1 border border-gray-300 text-left">Designation</th>
-                          <th className="p-1 border border-gray-300 text-left">Raiser</th>
-                          {children.length > 0 &&
-                            Object.keys(children[0].delays).map((key) => (
-                              <th key={key} className="p-2 border border-gray-300 text-left">
-                                {key}
-                              </th>
-                            ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {children
-                          .filter(c => c.STATUS === "WIP")
-                          .map((child) => (
-                            <tr key={child.CHILD_CASEID} className="hover:bg-purple-100">
-                              <td className="p-1 border border-gray-300 font-bold">{child.CASEID}</td>
-                              <td className="p-1 border border-gray-300 font-bold">{child.CHILD_CASEID}</td>
-                              <td className="p-1 border border-gray-300">{child.MANPOWER_DESG}</td>
-                              <td className="p-1 border border-gray-300">{child.RAISER}</td>
-                              {Object.keys(child.delays).map((key) => (
-                                <td key={key} className="p-2 border border-gray-300">
-                                  {child.delays[key] !== null ? child.delays[key] : "-"}
-                                </td>
-                              ))}
-                            </tr>
-                          ))}
-                      </tbody>
-                    </table>
+        {/* Status Cards Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* MRF Status Cards */}
+          <motion.div 
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.1 }}
+            className="bg-white rounded-3xl shadow-xl p-6 border border-gray-100"
+          >
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-3 bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl">
+                <BriefcaseIcon className="w-6 h-6 text-white" />
+              </div>
+              <h2 className="text-xl font-bold text-gray-800">MRF Status Overview</h2>
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {statusCards.map((card, index) => (
+                <motion.div
+                  key={card.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.1 + index * 0.1 }}
+                  whileHover={{ scale: 1.02 }}
+                  className={`relative  rounded-2xl bg-gradient-to-br ${card.bgGradient} p-6 shadow-lg hover:shadow-xl transition-all duration-300`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600 mb-1">{card.title}</p>
+                      <p className="text-3xl font-bold text-gray-800">{card.value}</p>
+                    </div>
+                    <div className={`p-3 ${card.iconBg} rounded-xl shadow-lg`}>
+                      <card.icon className="w-6 h-6 text-white" />
+                    </div>
                   </div>
-                </td>
-              </tr>
-            )}
-          </Fragment>
-        );
-      })}
-    </tbody>
-  </table>
-</div>
-</div>
-</div>
+                  <div className={`absolute inset-0 bg-gradient-to-r ${card.gradient} opacity-0 hover:opacity-10 transition-opacity duration-300`}></div>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
 
-    <div className="p-2 bg-gray-50 rounded-lg mt-5">
-      <div className="bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-orange-400 to-purple-500 px-2 py-1 text-center">
-          <h2 className="text-white font-semibold text-lg text-center">
-            Aging Analysis For HR
+          {/* HR Status Cards */}
+          <motion.div 
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 }}
+            className="bg-white rounded-3xl shadow-xl p-6 border border-gray-100"
+          >
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-3 bg-gradient-to-r from-purple-500 to-purple-600 rounded-xl">
+                <UsersIcon className="w-6 h-6 text-white" />
+              </div>
+              <h2 className="text-xl font-bold text-gray-800">HR Status Overview</h2>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              {hrStatusCards.map((card, index) => (
+                <motion.div
+                  key={card.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2 + index * 0.1 }}
+                  whileHover={{ scale: 1.02 }}
+                  className={`relative rounded-2xl bg-gradient-to-br ${card.bgGradient} p-4 shadow-lg hover:shadow-xl transition-all duration-300`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600 mb-1">{card.title}</p>
+                      <p className="text-2xl font-bold text-gray-800">{card.value}</p>
+                    </div>
+                    <div className={`p-2 ${card.iconBg} rounded-lg shadow-md`}>
+                      <card.icon className="w-5 h-5 text-white" />
+                    </div>
+                  </div>
+                  <div className={`absolute inset-0 bg-gradient-to-r ${card.gradient} opacity-0 hover:opacity-10 transition-opacity duration-300`}></div>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Data Table and Chart Section */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="grid grid-cols-1 lg:grid-cols-7 gap-6"
+        >
+          {/* Enhanced Data Table */}
+          <div className="lg:col-span-4 bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+            <div className="bg-gradient-to-r from-blue-200 to-indigo-200 px-6 py-4">
+              <h3 className="text-lg font-bold text-gray-700 flex items-center gap-2">
+                <BuildingIcon className="w-5 h-5" />
+                Plants & Status Counts
+              </h3>
+            </div>
+            <div className="p-4">
+              <div className="h-80">
+                <DataGrid
+                  rows={data.PlantWiseStatusCount || []}
+                  columns={columns}
+                  onCellClick={handleCellClick}
+                  getRowId={(row) => row.PLANT}
+                  getRowClassName={(params) =>
+                    params.indexRelativeToCurrentPage % 2 === 0 ? 'even-row' : ''
+                  }
+                  autoHeight={false}
+                  rowHeight={40}
+                  columnHeaderHeight={45}
+                  sx={{
+                    border: 'none',
+                    '& .MuiDataGrid-columnHeaders': {
+                      backgroundColor: '#f8fafc',
+                      borderBottom: '2px solid #e2e8f0',
+                    },
+                    '& .MuiDataGrid-columnHeader': {
+                      backgroundColor: '#f8fafc',
+                      fontWeight: 'bold',
+                      fontSize: '14px',
+                    },
+                    '& .MuiDataGrid-columnHeaderTitle': {
+                      fontWeight: 'bold',
+                      color: '#1e293b',
+                    },
+                    '& .MuiDataGrid-row:hover': {
+                      backgroundColor: '#f0f9ff',
+                      cursor: 'pointer',
+                    },
+                    '& .even-row': {
+                      backgroundColor: '#f8fafc',
+                    },
+                    '& .MuiDataGrid-cell': {
+                      borderBottom: '1px solid #e2e8f0',
+                      fontSize: '13px',
+                    },
+                    fontSize: '13px',
+                    color: '#374151',
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+ {/* <div className="lg:col-span-3 bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+      <div className="bg-gradient-to-r from-gray-300 to-slate-200 px-6 py-4">
+        <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+          <BarChart3 className="w-5 h-5" />
+          Status Distribution
+        </h3>
+      </div>
+
+      <div className="p-4">
+        <ResponsiveContainer width="100%" height={280}>
+          <PieChart>
+            <Pie
+              data={pieData}
+              dataKey="value"
+              nameKey="name"
+              cx="50%"
+              cy="50%"
+              outerRadius={100}
+              label={({ name, value, percent }) =>
+                `${name}: ${value} (${(percent * 100).toFixed(0)}%)`
+              }
+            >
+              {pieData.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={entry.color} />
+              ))}
+            </Pie>
+            <Tooltip
+              contentStyle={{
+                backgroundColor: "white",
+                border: "1px solid #e2e8f0",
+                borderRadius: "12px",
+                boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
+                fontSize: "13px",
+                fontWeight: "500",
+              }}
+            />
+            <Legend wrapperStyle={{ fontSize: 12, fontWeight: 600 }} />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+    </div> */}
+          {/* Enhanced Bar Chart */}
+          <div className="lg:col-span-3 bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+            <div className="bg-gradient-to-r from-gray-300 to-slate-200 px-6 py-4">
+              <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+              <BarChart3 className="w-5 h-5" />
+                Status Distribution
+              </h3>
+            </div>
+            <div className="p-4">
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={chartData || []} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis 
+                    dataKey="status" 
+                    tick={{ fontSize: 12, fontWeight: 600, fill: '#64748b' }}
+                    axisLine={{ stroke: '#cbd5e1' }}
+                  />
+                  <YAxis 
+                    tick={{ fontSize: 12, fontWeight: 600, fill: '#64748b' }}
+                    axisLine={{ stroke: '#cbd5e1' }}
+                  />
+                  <Tooltip 
+                    contentStyle={{
+                      backgroundColor: '#1e293b',
+                      border: 'none',
+                      borderRadius: '12px',
+                      color: 'white',
+                      fontSize: '12px',
+                      fontWeight: '600'
+                    }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 12, fontWeight: 600 }} />
+                  {(data?.PlantWiseStatusCount || []).map((plant, idx) => (
+                    <Bar 
+                      key={idx} 
+                      dataKey={plant.PLANT} 
+                      fill={["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"][idx % 5]}
+                      radius={[4, 4, 0, 0]}
+                          barSize={30}
+                    />
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Aging Analysis for Approvals */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+          <div className="bg-gradient-to-r from-sky-100 to-blue-200 px-6 py-4">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-sky-400 to-teal-400"></div>
+            <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
+              <TrendingUp className="w-6 h-6 text-sky-500" />
+              Aging Analysis for Approve
+            </h2>
+        </div>
+         <div className="">
+            <div className="max-h-96 overflow-y-auto">
+              <table className="w-full border-collapse">
+                <thead className="top-0">
+                  <tr>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">S.No</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Plant</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">GM</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">PRJ_HEAD</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">FUNC_HEAD</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">SP</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">HOD</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">EVC</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Average</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows1.map((plant, pIndex) => {
+                    const children = plant.children || [];
+                    return (
+                      <Fragment key={plant.PLANT}>
+                        <tr className={`${pIndex % 2 === 0 ? 'bg-gray-50' : 'bg-white'} hover:bg-blue-50 transition-colors duration-200`}>
+                          <td className="p-4 border border-gray-200 text-sm">{pIndex + 1}</td>
+                          <td className="p-4 border border-gray-200 font-semibold text-blue-600">{plant.PLANT}</td>
+                          <td className="p-4 border border-gray-200 text-sm">{plant.plant_average_delays?.RAISER_to_GM || "-"}</td>
+                          <td className="p-4 border border-gray-200 text-sm">{plant.plant_average_delays?.GM_to_PRJ || "-"}</td>
+                          <td className="p-4 border border-gray-200 text-sm">{plant.plant_average_delays?.PRJ_to_FUNC || "-"}</td>
+                          <td className="p-4 border border-gray-200 text-sm">{plant.plant_average_delays?.FUNC_to_SP || "-"}</td>
+                          <td className="p-4 border border-gray-200 text-sm">{plant.plant_average_delays?.RAISER_to_HO_HOD || "-"}</td>
+                          <td className="p-4 border border-gray-200 text-sm">{plant.plant_average_delays?.HO_HOD_to_EVC || "-"}</td>
+                          <td className="p-4 border border-gray-200 text-sm font-bold text-purple-600">{plant.plant_average_delays?.Average || "-"}</td>
+                          <td className="p-4 border border-gray-200 text-center">
+                            <motion.button
+                              whileHover={{ scale: 1.05 }}
+                              whileTap={{ scale: 0.95 }}
+                              onClick={() => toggleRow(plant.PLANT)}
+                              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200 text-sm font-medium"
+                            >
+                              {expandedRow === plant.PLANT ? <EyeOffIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
+                              {expandedRow === plant.PLANT ? "Hide" : "Expand"}
+                            </motion.button>
+                          </td>
+                        </tr>
+                        
+                        <AnimatePresence>
+                          {expandedRow === plant.PLANT && (
+                            <motion.tr
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.3 }}
+                            >
+                              <td colSpan="10" className="p-0">
+                                <div className="bg-gradient-to-r from-purple-50 to-blue-50 p-6">
+                                  <div className=" rounded-xl shadow-lg">
+                                    <table className="w-full border-collapse  rounded-xl overflow-hidden">
+                                      <thead className="bg-gradient-to-r from-sky-200 to-blue-200">
+                                        <tr>
+                                          <th className="p-3 border border-gray-200 text-left text-black font-semibold">Case ID</th>
+                                          <th className="p-3 border border-gray-200 text-left text-black font-semibold">Sub Case ID</th>
+                                          <th className="p-3 border border-gray-200 text-left text-black font-semibold">Designation</th>
+                                          <th className="p-3 border border-gray-200 text-left text-black font-semibold">Raiser</th>
+                                          {children.length > 0 &&
+                                            Object.keys(children[0].delays).map((key) => (
+                                              <th key={key} className="p-3 border border-gray-200 text-left text-black font-semibold">
+                                                {key}
+                                              </th>
+                                            ))}
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {children
+                                          .filter(c => c.STATUS === "WIP")
+                                          .map((child, idx) => (
+                                            <tr key={child.CHILD_CASEID} className={`${idx % 2 === 0 ? 'bg-gray-50' : 'bg-white'} hover:bg-purple-50 transition-colors duration-200`}>
+                                              <td className="p-3 border border-gray-200 font-semibold text-blue-600">{child.CASEID}</td>
+                                              <td className="p-3 border border-gray-200 font-semibold text-purple-600">{child.CHILD_CASEID}</td>
+                                              <td className="p-3 border border-gray-200 text-sm">{child.MANPOWER_DESG}</td>
+                                              <td className="p-3 border border-gray-200 text-sm">{child.RAISER}</td>
+                                              {Object.keys(child.delays).map((key) => (
+                                                <td key={key} className="p-3 border border-gray-200 text-sm">
+                                                  {child.delays[key] !== null ? child.delays[key] : "-"}
+                                                </td>
+                                              ))}
+                                            </tr>
+                                          ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </div>
+                              </td>
+                            </motion.tr>
+                          )}
+                        </AnimatePresence>
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </motion.div>
+        {/* Aging Analysis for HR */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+          className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+          <div className=" bg-gradient-to-r from-emerald-100 to-teal-100 px-6 py-4">
+            <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
+              <TrendingUpIcon className="w-6 h-6" />
+              Aging Analysis for HR
+            </h2>
+          </div>
+          <div className="">
+            <div className="max-h-96">
+              <table className="w-full border-collapse">
+                <thead className="top-0">
+                  <tr>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">S.No</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Plant</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">WIP</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Joined</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Transfer</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Reverted</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Average</th>
+                    <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows2.map((plant, pIndex) => {
+                    const children = plant.children || [];
+                    return (
+                      <Fragment key={plant.PLANT}>
+                        <tr className={`${pIndex % 2 === 0 ? 'bg-gray-50' : 'bg-white'} hover:bg-emerald-50 transition-colors duration-200`}>
+                          <td className="p-4 border border-gray-200 text-sm">{pIndex + 1}</td>
+                          <td className="p-4 border border-gray-200 font-semibold text-emerald-600">{plant.PLANT}</td>
+                          <td className="p-4 border border-gray-200 text-sm">{plant.plant_average_delays?.WIP ?? "-"}</td>
+                          <td className="p-4 border border-gray-200 text-sm">{plant.plant_average_delays?.Joined ?? "-"}</td>
+                          <td className="p-4 border border-gray-200 text-sm">{plant.plant_average_delays?.Transfer ?? "-"}</td>
+                          <td className="p-4 border border-gray-200 text-sm">{plant.plant_average_delays?.Reverted ?? "-"}</td>
+                          <td className="p-4 border border-gray-200 text-sm font-bold text-purple-600">{plant.plant_average_delays?.Average ?? "-"}</td>
+                          <td className="p-4 border border-gray-200 text-center">
+                            <motion.button
+                              whileHover={{ scale: 1.05 }}
+                              whileTap={{ scale: 0.95 }}
+                              onClick={() => handleRowToggle(plant.PLANT)}
+                              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200 text-sm font-medium"
+                            >
+                              {expandedRow1 === plant.PLANT ? <EyeOffIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
+                              {expandedRow1 === plant.PLANT ? "Hide" : "Expand"}
+                            </motion.button>
+                          </td>
+                        </tr>
+                        <AnimatePresence>
+                          {expandedRow1 === plant.PLANT && (
+                            <motion.tr
+                              initial={{opacity: 0,height: 0 }}
+                              animate={{opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.3 }} >
+                              <td colSpan="8" className="p-0">
+                                <div className="bg-gradient-to-r from-emerald-50 to-teal-50 p-6">
+                                  <div className=" rounded-xl shadow-lg">
+                                    <table className="w-full border-collapse bg-white rounded-xl overflow-hidden">
+                                      <thead className="bg-gradient-to-r from-emerald-200 to-teal-200">
+                                        <tr>
+                                          <th className="p-3 border  text-left text-black  font-semibold">Case ID</th>
+                                          <th className="p-3 border  text-left text-black  font-semibold">Child Case ID</th>
+                                          <th className="p-3 border  text-left text-black  font-semibold">Raiser</th>
+                                          <th className="p-3 border  text-left text-black  font-semibold">Designation</th>
+                                          <th className="p-3 border  text-left text-black  font-semibold">WIP</th>
+                                          <th className="p-3 border  text-left text-black  font-semibold">Joined</th>
+                                          <th className="p-3 border  text-left text-black  font-semibold">Transfer</th>
+                                          <th className="p-3 border  text-left text-black  font-semibold"> Reverted</th>
+                                          <th className="p-3 border  text-left text-black  font-semibold">Average</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {children.map((child, idx) => (
+                                          <tr key={child.CHILD_CASEID} className={`${idx % 2 === 0 ? 'bg-wheat-50' : 'bg-white'} hover:bg-emerald-50 transition-colors duration-200`}>
+                                            <td className="p-3 border  font-semibold text-blue-600">{child.CASEID}</td>
+                                            <td className="p-3 border font-semibold text-purple-600">{child.CHILD_CASEID}</td>
+                                            <td className="p-3 border  text-sm">{child.RAISER}</td>
+                                            <td className="p-3 border  text-sm">{child.MANPOWER_DESG}</td>
+                                            <td className="p-3 border text-sm">{child.delays.WIP ?? "-"}</td>
+                                            <td className="p-3 border  text-sm">{child.delays.Joined ?? "-"}</td>
+                                            <td className="p-3 border text-sm">{child.delays.Transfer ?? "-"}</td>
+                                            <td className="p-3 border  text-sm">{child.delays.Reverted ?? "-"}</td>
+                                            <td className="p-3 border  text-sm font-bold text-purple-600">{child.delays.Average ?? "-"}</td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </div>
+                              </td>
+                            </motion.tr>
+                          )}
+                        </AnimatePresence>
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </motion.div>
+        {/* HR Analysis Report */}
+        <motion.div 
+          initial=   {{ opacity: 0, y: 20 }}
+          animate=   {{ opacity: 1, y: 0 }}
+          transition={{ delay  : 0.6}}
+          className="bg-white rounded-3xl shadow-xl border border-gray-100 
+             bg-gradient-to-r from-emerald-50 via-teal-50 to-green-50 
+             overflow-y-auto max-h-[80vh]"  // 👈 auto-scroll + height limit
+           >
+        <div className="bg-gray-200 border-b border-gray-200 px-6 py-4 rounded-t-xl">
+          <h2 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+            <BriefcaseIcon className="w-5 h-5 text-teal-500" />
+            HR Analysis Report
           </h2>
         </div>
-        {/* Table */}
-        <div className="overflow-x-auto overflow-y-auto max-h-[500px]">
-          <table className="w-full border-collapse min-w-max">
-            <thead className="bg-purple-100">
-              <tr className="text-sm">
-                <th className="p-2 border border-gray-300 text-left">S.No</th>
-                <th className="p-2 border border-gray-300 text-left">Plant</th>
-                <th className="p-2 border border-gray-300 text-left">WIP</th>
-                <th className="p-2 border border-gray-300 text-left">JOINED</th>
-                <th className="p-2 border border-gray-300 text-left">TRANSFER</th>
-                <th className="p-2 border border-gray-300 text-left">REVERTED</th>
-                <th className="p-2 border border-gray-300 text-left">Average</th>
-                <th className="p-2 border border-gray-300 text-left">Action</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white">
-              {rows2.map((plant, pIndex) => {
-                const children = plant.children || [];
-                return (
-                  <Fragment key={plant.PLANT}>
-                    <tr className="border-b border-gray-200 hover:bg-purple-50 transition-colors duration-200 text-sm">
-                      <td className="px-2 py-1 border border-gray-300">
-                        {pIndex + 1}
-                      </td>
-                      <td className="px-2 py-1 border border-gray-300 font-bold">
-                        {plant.PLANT}
-                      </td>
-                      <td className="px-2 py-1 border border-gray-300">
-                        {plant.plant_average_delays?.WIP ?? ""}
-                      </td>
-                      <td className="px-2 py-1 border border-gray-300">
-                        {plant.plant_average_delays?.Joined ?? ""}
-                      </td>
-                      <td className="px-2 py-1 border border-gray-300">
-                        {plant.plant_average_delays?.Transfer ?? ""}
-                      </td>
-                      <td className="px-2 py-1 border border-gray-300">
-                        {plant.plant_average_delays?.Reverted ?? ""}
-                      </td>
-                      <td className="px-2 py-1 border border-gray-300 font-bold">
-                        {plant.plant_average_delays?.Average ?? ""}
-                      </td>
-                      <td className="px-2 py-1 border border-gray-300 text-center">
-                        <button
-                          onClick={() => handleRowToggle(plant.PLANT)}
-                          className="px-3 py-1 bg-purple-500 text-white rounded text-sm"
-                        >
-                          {expandedRow1 === plant.PLANT ? "Hide" : "Expand"}
-                        </button>
-                      </td>
+          {/* Enhanced Filters */}
+          <div className="bg-gradient-to-r from-gray-50 to-blue-50 p-6 border-b border-gray-200">
+            <div className="flex items-center gap-2 mb-4">
+              <FilterIcon className="w-5 h-5 text-gray-600" />
+              <h3 className="text-lg font-semibold text-gray-700">Filters</h3>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+             <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                  <BuildingIcon className="w-4 h-4" />
+                  Plant
+                </label>
+                <select
+                  value={plant1}
+                  onChange={(e) => 
+                  {
+                    setPlant1(e.target.value);
+                    fetchData3(e.target.value, designation1, year1);
+                  }}
+                  className="w-full px-4 py-3 bg-white border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition-all duration-200 text-sm"
+                >
+                  <option value="">All Plants</option>
+                  <option value="2000 - My Home Constructions HO">2000 - My Home Constructions HO</option>
+                  <option value="2109 - My Home Nishada">2109 - My Home Nishada</option>
+                  <option value="2152 - My Home Tridasa">2152 - My Home Tridasa</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                  <BriefcaseIcon className="w-4 h-4"/>
+                  Designation
+                </label>
+                <select
+                  value={designation1}
+                  onChange={(e) => {
+                    setDesignation1(e.target.value);
+                    fetchData3(plant1, e.target.value, year1);
+                  }}
+                  className="w-full px-4 py-3 bg-white border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition-all duration-200 text-sm">
+                  <option value="">              All Designations</option>
+                  <option value="3D Visualiser"> 3D Visualiser   </option>
+                  <option value="Advisor">       Advisor         </option>
+                  <option value="Assistant">     Assistant       </option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                  <CalendarIcon className="w-4 h-4" />
+                  Year
+                </label>
+                <select
+                  value={year1}
+                  onChange={(e) => {
+                    setYear1(e.target.value);
+                    fetchData3(plant1, designation1, e.target.value);
+                  }}
+                  className="w-full px-4 py-3 bg-white border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 transition-all duration-200 text-sm"
+                >
+                  <option value="">Select Year</option>
+                  <option value="2023">2023</option>
+                  <option value="2024">2024</option>
+                  <option value="2025">2025</option>
+                </select>
+              </div>
+              <div className="flex items-end">
+                <motion.button
+                  whileHover = {{ scale: 1.05 }}
+                  whileTap   = {{ scale: 0.95 }}
+                  onClick    = {resetFilters}
+                  className  = "w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-gray-500 to-gray-500 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 font-medium text-white"
+                >
+                <RefreshCwIcon className="w-4 h-4" />
+                  Reset Filters
+                </motion.button>
+              </div>
+            </div>
+          </div>
+          {/* Enhanced Table */}
+          <div className="">
+            <div className="max-h-96 ">
+              {loading ? (
+                <div className="flex items-center justify-center p-12">
+                  <div className="flex items-center gap-3">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+                    <p className="text-gray-600 font-medium">Loading data...</p>
+                  </div>
+                </div>
+              ) : (
+                <table className="w-full border-collapse">
+                  <thead className="bg-gradient-to-r from-indigo-100 to-purple-100 sticky top-0">
+                    <tr>
+                      <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">S.No</th>
+                      <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Plant Code</th>
+                      <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Designation</th>
+                      <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Planned</th>
+                      <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">MRF Raised</th>
+                      <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Joined</th>
+                      <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Transfer</th>
+                      <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Existing</th>
+                      <th className="p-4 border border-gray-200 text-left font-semibold text-gray-700">Total</th>
                     </tr>
-                    {/* Expanded Subtable */}
-                    {expandedRow1 === plant.PLANT && (
-                      <tr>
-                        <td
-                          colSpan="10"
-                          className="p-4 bg-purple-50 border-b border-gray-200">
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-sm border border-gray-300 rounded-md min-w-max">
-                              <thead className="bg-purple-200">
-                                <tr>
-                                   <th className="p-2 border border-gray-300 text-left">
-                                    Case ID
-                                  </th>
-                                  <th className="p-2 border border-gray-300 text-left">
-                                    ChildCaseID
-                                  </th>
-                                  <th className="p-2 border border-gray-300 text-left">
-                                    Raiser
-                                  </th>
-                                  <th className="p-2 border border-gray-300 text-left">
-                                    Designation
-                                  </th>
-                                  <th className="p-2 border border-gray-300 text-left">
-                                    WIP
-                                  </th>
-                                  <th className="p-2 border border-gray-300 text-left">
-                                    JOINED
-                                  </th>
-                                  <th className="p-2 border border-gray-300 text-left">
-                                    TRANSFER
-                                  </th>
-                                  <th className="p-2 border border-gray-300 text-left">
-                                    REVERTED
-                                  </th>
-                                  <th className="p-2 border border-gray-300 text-left">
-                                    Average
-                                  </th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {children
-                                  .map((child) => (
-                                    <tr
-                                      key={child.CHILD_CASEID}
-                                      className="hover:bg-purple-100"
-                                    >
-                                      <td className="p-1 border border-gray-300 font-bold">
-                                        {child.CASEID}
-                                      </td>
-                                      <td className="p-1 border border-gray-300 font-bold">
-                                        {child.CHILD_CASEID}
-                                      </td>
-                                      <td className="p-1 border border-gray-300">
-                                        {child.RAISER}
-                                      </td>
-                                      <td className="p-1 border border-gray-300">
-                                        {child.MANPOWER_DESG}
-                                      </td>
-                                      <td className="p-1 border border-gray-300">
-                                        {child.delays.WIP ?? "-"}
-                                      </td>
-                                      <td className="p-1 border border-gray-300">
-                                        {child.delays.Joined ?? "-"}
-                                      </td>
-                                      <td className="p-1 border border-gray-300">
-                                        {child.delays.Transfer ?? "-"}
-                                      </td>
-                                      <td className="p-1 border border-gray-300">
-                                        {child.delays.Reverted ?? "-"}
-                                      </td>
-                                      <td className="p-1 border border-gray-300 font-bold">
-                                        {child.delays.Average ?? "-"}
-                                      </td>
-                                    </tr>
-                                  ))}
-                              </tbody>
-                            </table>
-                          </div>
+                  </thead>
+                  <tbody>
+                    {rows3.map((item, index) => (
+                      <motion.tr
+                        key={index}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.05 }}
+                        className={`${index % 2 === 0 ? 'bg-gray-50' : 'bg-white'} hover:bg-indigo-50 transition-colors duration-200`}>
+                        <td className="p-4 border border-gray-200 text-sm">                          {index + 1}</td>
+                        <td className="p-4">    {item.Plant_code}</td>
+                        <td className="p-4 border border-gray-200 text-sm">                          {item.Designation}</td>
+                        <td className="p-4 border border-gray-200 text-sm font-bold text-blue-600">  {item.Total_Requirement}</td>
+                        <td className="p-4 border border-gray-200 text-sm">                          {item.MRF_Raised_count}</td>
+                        <td className="p-4 border border-gray-200 text-sm">                          {item.Joined_count}</td>
+                        <td className="p-4 border border-gray-200 text-sm">                          {item.Transfer_count}</td>
+                        <td className="p-4 border border-gray-200 text-sm">                          {item.Existing_count}</td>
+                        <td className="p-4 border border-gray-200 text-sm font-bold text-purple-600">{item.Total}</td>
+                      </motion.tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </motion.div>
+        {/* Enhanced Modal */}
+        <Dialog open={open} handler={setOpen} size="xl" className="rounded-3xl shadow-2xl">
+          <DialogHeader className="p-0 rounded-t-3xl overflow-hidden">
+            <div className="relative w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/20 rounded-lg">
+                  <BriefcaseIcon className="w-6 h-6 text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-white">
+                  MRF WIP Status - {rows[0]?.PLANT || ""}
+                </h3>
+              </div>
+              <motion.button
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setOpen(false)}
+                className="text-white hover:text-red-200 text-2xl font-bold leading-none focus:outline-none p-2 rounded-lg hover:bg-white/10 transition-all duration-200"
+              >
+                ×
+              </motion.button>
+            </div>
+          </DialogHeader>
+
+          <DialogBody className="p-6 bg-gradient-to-br from-gray-50 to-blue-50 max-h-96 overflow-y-auto">
+            <div className="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-200">
+              <div className="">
+                <table className="w-full border-collapse">
+                  <thead className="bg-gradient-to-r from-blue-600 to-indigo-600 sticky top-0">
+                    <tr>
+                      <th className="px-4 py-3 border border-blue-500 font-semibold text-white text-sm">S.No</th>
+                      <th className="px-6 py-3 border border-blue-500 font-semibold text-white text-sm">Plant</th>
+                      <th className="px-4 py-3 border border-blue-500 font-semibold text-white text-sm">Child Case ID</th>
+                      <th className="px-4 py-3 border border-blue-500 font-semibold text-white text-sm">Emp ID</th>
+                      <th className="px-4 py-3 border border-blue-500 font-semibold text-white text-sm">Designation</th>
+                      <th className="px-4 py-3 border border-blue-500 font-semibold text-white text-sm">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row, index) => (
+                      <motion.tr
+                        key={index}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: index * 0.05 }}
+                        className={`${index % 2 === 0 ? "bg-white" : "bg-blue-50"} hover:bg-blue-100 transition-colors duration-200`}
+                      >
+                        <td className="px-4 py-3 border border-gray-200 text-gray-700 font-medium text-center text-sm">{index + 1}</td>
+                        <td className="px-4 py-3 border border-gray-200 text-gray-700 font-medium text-sm">{row?.PLANT || ""}</td>
+                        <td className="px-4 py-3 border border-gray-200 text-blue-600 font-semibold text-sm">{row?.CHILD_CASEID || ""}</td>
+                        <td className="px-4 py-3 border border-gray-200 text-gray-700 font-medium text-sm">{row?.EMPID || ""}</td>
+                        <td className="px-4 py-3 border border-gray-200 text-gray-700 font-medium text-sm">{row?.MANPOWER_DESG || ""}</td>
+                        <td className="px-4 py-3 border border-gray-200 text-sm">
+                          <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                            row?.STATUS === 'WIP' ? 'bg-yellow-100 text-yellow-800' :
+                            row?.STATUS === 'Joined' ? 'bg-green-100 text-green-800' :
+                            row?.STATUS === 'Transferred' ? 'bg-blue-100 text-blue-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {row?.STATUS || ""}
+                          </span>
                         </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      </motion.tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </DialogBody>
+          <DialogFooter className="border-t border-gray-200 px-6 py-4 bg-gradient-to-r from-gray-50 to-blue-50 rounded-b-3xl">
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 font-medium">
+              <XCircleIcon className="w-4 h-4"/>
+               Close
+            </motion.button>
+          </DialogFooter>
+        </Dialog>
       </div>
     </div>
-
-<div className="p-2 bg-gray-50 rounded-lg mt-5">
-  <div className="bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden">
-    {/* Header */}
-    <div className="bg-gradient-to-r from-orange-400 to-purple-500 px-2 py-2 text-center">
-      <h2 className="text-white font-semibold text-lg text-center">
-        HR Analysis Report
-      </h2>
-    </div>
-
-    {/* 🔹 Filters */}
-    <div className="flex flex-wrap gap-3 p-3 bg-gray-100 border-b border-gray-300">
-      <select
-         value={plant1}
-          onChange={(e) => {
-            setPlant1(e.target.value);
-            fetchData3(e.target.value, designation1,year1); // apply filter
-          }}
-        className="px-3 py-2 border border-gray-300 rounded-md text-sm">
-        <option value="">All Plants</option>
-        <option value="2000 - My Home Constructions HO">2000 - My Home Constructions HO</option>
-        <option value="2109 - My Home Nishada">2109 - My Home Nishada</option>
-        <option value="2152 - My Home Tridasa">2152 - My Home Tridasa</option>
-      </select>
-
-      <select
-        value={designation1}
-          onChange={(e) => {
-            setDesignation1(e.target.value);
-            fetchData3(plant1, e.target.value,year1); // apply filter
-          }}
-        className="px-3 py-2 border border-gray-300 rounded-md text-sm">
-        <option value="">All Designations</option>
-        <option value="3D Visualiser">3D Visualiser</option>
-        <option value="Advisor">Advisor</option>
-        <option value="Assistant">Assistant</option>
-      </select>
-      
-      <select
-          value={year1}
-          onChange={(e) => {
-            setYear1(e.target.value);
-            fetchData3(plant1,designation1,e.target.value); // apply filter
-          }}
-        className="px-3 py-2 border border-gray-300 rounded-md text-sm">
-        <option value="">Select Year</option>
-        <option value="2023">2023</option>
-        <option value="2024">2024</option>
-        <option value="2025">2025</option>
-      </select>
-      {/* 🔹 No need to call API again, just filter frontend */}
-      <button
-          onClick={resetFilters}
-          className="bg-red-500 text-white px-4 py-2 rounded shadow hover:bg-red-600">
-          Reset
-        </button>
-    </div>
-
-    {/* Table */}
-    <div className="overflow-x-auto overflow-y-auto max-h-[500px]">
-      {loading ? (
-        <p className="p-4 text-center text-gray-600">Loading...</p>
-      ) : (
-        <table className="w-full border-collapse min-w-max">
-          <thead className="bg-purple-100">
-            <tr className="text-sm">
-              <th className="p-2 border border-gray-300 text-left">S.No</th>
-              <th className="p-2 border border-gray-300 text-left">Plant Code</th>
-              <th className="p-2 border border-gray-300 text-left">Designation</th>
-               <th className="p-2 border border-gray-300 text-left">Planned</th>
-              <th className="p-2 border border-gray-300 text-left">MRF Raised Count</th>
-              {/* <th className="p-2 border border-gray-300 text-left">Designation Count</th> */}
-              <th className="p-2 border border-gray-300 text-left">Joined Count</th>
-              <th className="p-2 border border-gray-300 text-left">Transfer Count</th>
-              <th className="p-2 border border-gray-300 text-left">Existing Count</th>
-              <th className="p-2 border border-gray-300 text-left">Total</th>
-            </tr>
-          </thead>
-          <tbody className="bg-white">
-            {rows3.map((item, index) => (
-              <tr
-                key={index}
-                className="border-b border-gray-200 hover:bg-purple-50 transition-colors duration-200 text-sm"
-              >
-                <td className="px-2 py-1 border border-gray-300">{index + 1}</td>
-                <td className="px-2 py-1 border border-gray-300 font-bold">{item.Plant_code}</td>
-                   <td className="px-2 py-1 border border-gray-300">{item.Designation}</td>
-                <td className="px-2 py-1 border border-gray-300 font-bold">{item.Total_Requirement}</td>
-             
-                <td className="px-2 py-1 border border-gray-300">{item.MRF_Raised_count}</td>
-                {/* <td className="px-2 py-1 border border-gray-300">{item.Designation_count}</td> */}
-                <td className="px-2 py-1 border border-gray-300">{item.Joined_count}</td>
-                <td className="px-2 py-1 border border-gray-300">{item.Transfer_count}</td>
-                <td className="px-2 py-1 border border-gray-300">{item.Existing_count}</td>
-                <td className="px-2 py-1 border border-gray-300 font-bold">{item.Total}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
-  </div>
-</div>
-    </>
   );
 }
+

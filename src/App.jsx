@@ -17,14 +17,14 @@ import Inbox from './Inbox/Inbox.jsx';
 import StationaryStoreApproval from './Stationary/StationaryStoreApproval.jsx'
 import Participant from './Participants/Participant.jsx';
 import StatUploadForm from './Stationary/StatUploadForm.jsx';
-import HrForm from './Stationary/HrForm.jsx';
 import StatStockQuanList from './Stationary/StatStockQuanList.jsx';
 import Manapp from './Manpower_component/Manapp1.jsx';
 import ManpowerForm from './Manpower_component/ManpowerForm.jsx';
 import ManPowerFlow from './DataFlow/DataFlow.jsx';
 import ManPowerHrList from './Manpower_component/ManPowerHrList.jsx';
 import DashboardMrf from './Manpower_component/DashboardMrf.jsx';
-
+import MrfUploadList1 from './Mrf/MrfUploadEdit.jsx';
+import SessionTimeout from './SessionTimeOut.jsx';
 
 const MyContext = createContext();
 
@@ -125,6 +125,23 @@ function App() {
                 </div>
                 <div className={`contentRight py-4 px-4 ${isSidebarOpen===true?'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
                   <Mrf/>
+                </div>
+              </div>
+            </section>
+          )
+        },
+        {
+          path: '/mrfUploadEdit',
+          exact: true,
+          element: (
+            <section className='main'>
+              <Header/>
+              <div className='contentMain flex'>
+                <div className={`sidebarWapper ${isSidebarOpen === true ? 'w-[18%]' : 'w-[90px]'} transition-all`}>
+                  <Sidebar/>
+                </div>
+                <div className={`contentRight py-4 px-4 ${isSidebarOpen === true ? 'w-[82%]' : 'w-[calc(100%-90px)]'} transition-all`}>
+                  <MrfUploadList1/>
                 </div>
               </div>
             </section>
@@ -368,7 +385,7 @@ function App() {
   return (
     <>
       <MyContext.Provider value={values}>
-        <RouterProvider router={router}/>
+        <RouterProvider router={router} />
       </MyContext.Provider>
     </>
   )

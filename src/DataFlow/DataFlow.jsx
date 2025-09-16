@@ -5,7 +5,7 @@ import Swal from 'sweetalert2';
 
 const getStatusColor = (status) => 
 {
-  switch ((status || '').toUpperCase()) 
+  switch ((status||'').toUpperCase()) 
   {
     case 'APPROVE':
     case 'APPROVED':
@@ -32,7 +32,7 @@ const ManPowerFlow = ({ processname, caseId, mode }) => {
   const fetchFlowData = async () => {
     try {
       const response = await axios.get(
-        `http://127.0.0.1:8000/api/stationary/${caseId}/${processname}`,
+        `http://172.20.0.12:8085/StationeryApis/api/${caseId}/${processname}`,
         {
           headers: 
           {
@@ -252,6 +252,46 @@ const ManPowerFlow = ({ processname, caseId, mode }) => {
         </Paper>
       )}
       {/* Steps */}
+      {approvalFlow.CUR_TASK && (
+        <>
+          <Typography
+            sx={{ textAlign: 'center', color: '#d32f2f', fontSize: 20, my: 2 }}
+          >
+            ⏩ Next Pending Step
+          </Typography>
+          <Paper
+            elevation={3}
+            sx={{
+              p: 2,
+              bgcolor: '#fffde7',
+              borderLeft: '4px solid #f57c00',
+              textAlign: 'center',
+              fontFamily: 'Roboto, sans-serif',
+              mb: 2,
+            }}
+          >
+            <Typography fontWeight="bold" fontSize={15} sx={{ mb: 0.5 }}>
+              Current Task: {approvalFlow.CUR_TASK}
+            </Typography>
+            {approvalFlow.CUR_STATUS && (
+              <Typography fontSize={13}>
+                Status:{" "}
+                <Chip
+                  size="small"
+                  label={approvalFlow.CUR_STATUS}
+                  color={getStatusColor(approvalFlow.CUR_STATUS)}
+                />
+              </Typography>
+            )}
+          </Paper>
+        </>
+      )}
+
+
+
+
+
+
       {approvalFlow.HO_HOD_STATUS ? (
         <>
           {renderStep (

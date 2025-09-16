@@ -39,7 +39,8 @@ const FileUpload = () => {
     e.preventDefault();
     setMessage('');
     setError('');
-    if (!file || !plantCode.trim()) {
+    if (!file || !plantCode.trim()) 
+    {
       setError('Please select a file and enter Plant Code');
       return;
     }
@@ -52,7 +53,7 @@ const FileUpload = () => {
         headers: 
         {
           Authorization: `Bearer ${userToken.token}`,
-        },
+        }, 
         body: formData,
       });
       const data = await response.json();
@@ -66,7 +67,6 @@ const FileUpload = () => {
       setError(error.message);
     }
   };
-
   return (
     <div
       className="max-w-md mx-auto mt-10 p-6 bg-white shadow-md rounded-xl border-2"
@@ -93,11 +93,13 @@ const FileUpload = () => {
             onChange={handlePlantCodeChange}
             className="mt-1 w-full p-2 border border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
              <option value="">Select Plant</option>
-                  {plantOptions.map((plant, idx) => (
-                    <option key={idx} value={plant.PLANT}>
-                      {plant.PLANT_NAME}
-                    </option>
-                  ))}
+                  {
+                   plantOptions.map((plant, idx) => (
+                      <option key={idx} value={plant.PLANT}>
+                        {plant.PLANT_NAME}
+                      </option>
+                   ))
+                  }
           </select>
         </div>
         <div>
@@ -117,7 +119,7 @@ const FileUpload = () => {
           </button>
         </div>
         {message && <p className="text-green-600 font-medium">{message}</p>}
-        {error && <p className="text-red-600 font-medium">{error}</p>}
+        {error   && <p className="text-red-600 font-medium">{error}</p>}
       </form>
     </div>
   );
